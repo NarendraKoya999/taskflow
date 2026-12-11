@@ -1,0 +1,28 @@
+# TaskFlow — API Contract
+Version 1.0 | Proposed
+
+JSON over HTTPS. Public POST endpoints only. No public listing of subscribers or inquiries.
+
+## POST /api/waitlist
+Request:
+```json
+{"email":"user@example.com","consent":true}
+```
+Email required, normalized, valid format, max 254 chars; consent must be true. Server assigns consent timestamp. New and duplicate submissions return HTTP 200 with the same response:
+```json
+{"success":true,"message":"Your request has been received."}
+```
+
+## POST /api/contact
+Request:
+```json
+{"name":"Demo User","email":"user@example.com","subject":"Product inquiry","message":"I would like to know more about TaskFlow."}
+```
+Validate name 2–100, email format/max 254, subject 3–150, message 10–2000 chars after trim. Provide clear privacy notice before submission.
+HTTP 201:
+```json
+{"success":true,"message":"Your inquiry has been submitted."}
+```
+
+## Errors
+400 invalid input; 413 body too large; 429 rate limited; 500 unexpected failure; 503 temporary dependency outage. JSON shape: {"success":false,"message":"Human-readable generic error."}. No database errors, keys or submitted personal information in responses. Return Retry-After on throttling when possible. Reject unsupported media types (415). Implement persistent rate limits and honeypot before enabling public writes. Exact request body limit and rate thresholds to be finalized and tested.
