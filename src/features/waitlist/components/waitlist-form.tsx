@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -21,7 +22,8 @@ export function WaitlistForm({ mode }: { mode: LeadMode }) {
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", consent: false, website: "" },
   });
-  const disabled = mode === "disabled";
+  const hydrated = useHydrated();
+  const disabled = !hydrated || mode === "disabled";
   async function submit(values: Validated) {
     if (disabled) return;
     const parsed = waitlistSchema.safeParse(values);
@@ -31,7 +33,7 @@ export function WaitlistForm({ mode }: { mode: LeadMode }) {
     setResult(response);
     if (response.success) reset();
   }
-  return <form noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
+  return <form method="post" action="/api/waitlist" noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
     <fieldset disabled={disabled || isSubmitting} className="space-y-4">
       <legend className="sr-only">Waitlist details</legend>
       <div>
@@ -44,7 +46,7 @@ export function WaitlistForm({ mode }: { mode: LeadMode }) {
         <FieldError id="waitlist-consent-error" message={errors.consent?.message}/>
       </div>
       <div hidden><label htmlFor="waitlist-website">Leave this empty</label><input id="waitlist-website" tabIndex={-1} autoComplete="off" {...register("website")}/></div>
-      <Button type="submit" disabled={disabled || isSubmitting} className="w-full">{disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode === "local-test" ? "Test waitlist form" : "Join waitlist"}</Button>
+      <Button type="submit" disabled={disabled || isSubmitting} className="w-full">{!hydrated && mode !== "disabled" ? "Loading form..." : disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode === "local-test" ? "Test waitlist form" : "Join waitlist"}</Button>
     </fieldset>
     <FormFeedback result={result}/>
     <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">preview privacy notice</Link>.</p>
