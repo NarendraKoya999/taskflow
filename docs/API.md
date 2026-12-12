@@ -26,3 +26,8 @@ HTTP 201:
 
 ## Errors
 400 invalid input; 413 body too large; 429 rate limited; 500 unexpected failure; 503 temporary dependency outage. JSON shape: {"success":false,"message":"Human-readable generic error."}. No database errors, keys or submitted personal information in responses. Return Retry-After on throttling when possible. Reject unsupported media types (415). Implement persistent rate limits and honeypot before enabling public writes. Exact request body limit and rate thresholds to be finalized and tested.
+
+## M9 implementation notes
+Both handlers return 503 unless LEAD_SUBMISSIONS_ENABLED is exactly true. When enabled, Origin must match NEXT_PUBLIC_SITE_URL (403 otherwise). Accept application/json only; cap the streamed UTF-8 body at 16 KiB. Optional website honeypot must be empty; unknown fields are rejected. Global fixed-window quotas: waitlist 10/minute, contact 5/minute; 429 includes Retry-After: 60. Rate limiter errors fail closed. Duplicate waitlist inserts (23505) return the same generic 200 as new inserts. Unexpected or dependency failures currently return generic 503. All handler responses use Cache-Control: no-store.
+
+These quotas are shared by all visitors and are not sufficient for public-launch abuse protection on their own. Origin checking is not authentication and can be spoofed by non-browser clients. Add edge/per-client abuse controls, request deadlines, a finalized privacy notice and retention/deletion process, and verify actual Data API behavior in an isolated test environment before enabling submissions. The frontend remains disabled in this stage. No production writes from preview or CI.
