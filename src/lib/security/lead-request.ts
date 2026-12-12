@@ -1,6 +1,7 @@
 import "server-only";
 
 const MAX_BODY_BYTES = 16 * 1024;
+const BODY_TIMEOUT_MS = 2000;
 
 export function leadResponse(status: number, message: string, headers?: Record<string, string>) {
   return Response.json({ success: status >= 200 && status < 300, message }, {
@@ -24,13 +25,19 @@ export async function readLeadRequest(request: Request): Promise<{ ok: true; dat
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let bytes = 0;
   let body = "";
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    void reader.cancel().catch(() => undefined);
+  }, BODY_TIMEOUT_MS);
   try {
     while (true) {
       const { value, done } = await reader.read();
+      if (timedOut) return fail(408, "Request timed out.");
       if (done) break;
       bytes += value.byteLength;
       if (bytes > MAX_BODY_BYTES) {
-        await reader.cancel().catch(() => undefined);
+        void reader.cancel().catch(() => undefined);
         return fail(413, "Request body is too large.");
       }
       body += decoder.decode(value, { stream: true });
@@ -38,8 +45,9 @@ export async function readLeadRequest(request: Request): Promise<{ ok: true; dat
     body += decoder.decode();
     return { ok: true, data: JSON.parse(body) as unknown };
   } catch {
-    return fail(400, "Invalid request.");
+    return timedOut ? fail(408, "Request timed out.") : fail(400, "Invalid request.");
   } finally {
+    clearTimeout(timer);
     reader.releaseLock();
   }
 }
