@@ -9,12 +9,14 @@ export async function POST(request: Request) {
     if (!input.ok) return input.response;
     const parsed = waitlistSchema.safeParse(input.data);
     if (!parsed.success) return leadResponse(400, "Please provide a valid email and consent.");
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
     const client = createSupabaseServerClient();
-    const limited = await takeSubmissionSlot(client, "waitlist");
+    const limited = await takeSubmissionSlot(client, "waitlist", signal);
     if (limited) return limited;
+    signal.throwIfAborted();
     const { error } = await client.from("waitlist_subscribers").insert({
       email: parsed.data.email, consent_at: new Date().toISOString(), source: "landing_page",
-    });
+    }).abortSignal(signal);
     if (error && error.code !== "23505") return leadResponse(503, "Submissions are temporarily unavailable.");
     return leadResponse(200, "Your request has been received.");
   } catch {
