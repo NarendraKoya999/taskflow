@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
@@ -26,7 +27,8 @@ export function ContactForm({ mode }: { mode: LeadMode }) {
     resolver: zodResolver(contactSchema),
     defaultValues: { name: "", email: "", subject: "", message: "", website: "" },
   });
-  const disabled = mode === "disabled";
+  const hydrated = useHydrated();
+  const disabled = !hydrated || mode === "disabled";
   async function submit(values: Validated) {
     if (disabled) return;
     setResult(null);
@@ -34,7 +36,7 @@ export function ContactForm({ mode }: { mode: LeadMode }) {
     setResult(response);
     if (response.success) reset();
   }
-  return <form noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
+  return <form method="post" action="/api/contact" noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
     <fieldset disabled={disabled || isSubmitting} className="space-y-4">
       <legend className="sr-only">Contact details</legend>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -47,7 +49,7 @@ export function ContactForm({ mode }: { mode: LeadMode }) {
       <div><label htmlFor="contact-message" className="mb-2 block text-sm font-semibold">Message</label><Textarea id="contact-message" required maxLength={2000} placeholder="Write a synthetic sample message" aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} {...register("message")}/><FieldError id="contact-message-error" message={errors.message && "Enter a message between 10 and 2000 characters."}/></div>
       <div hidden><label htmlFor="contact-website">Leave this empty</label><input id="contact-website" tabIndex={-1} autoComplete="off" {...register("website")}/></div>
       <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">preview privacy notice</Link>. Do not include sensitive information.</p>
-      <Button type="submit" disabled={disabled || isSubmitting} className="w-full">{disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode === "local-test" ? "Test contact form" : "Send message"}</Button>
+      <Button type="submit" disabled={disabled || isSubmitting} className="w-full">{!hydrated && mode !== "disabled" ? "Loading form..." : disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode === "local-test" ? "Test contact form" : "Send message"}</Button>
     </fieldset>
     <FormFeedback result={result}/>
   </form>;
