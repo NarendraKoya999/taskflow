@@ -23,7 +23,7 @@ const steps = [["Create a workspace", "Start with a project and outline the work
 const audiences = [["Freelancers", "Keep client deliverables and personal projects organized."], ["Startup founders", "Turn product ideas into a focused launch plan."], ["Small and remote teams", "Build a shared picture of priorities and progress."]];
 const faq = [
   { id: "live", question: "Is TaskFlow a live SaaS product?", answer: "No. TaskFlow is an independent developer portfolio concept, not an operational task management service." },
-  { id: "demo", question: "Can I try the product?", answer: "The current board shows sample tasks. Interactive local task controls are planned; no real account or persistent task storage is offered." },
+  { id: "demo", question: "Can I try the product?", answer: "Yes. Add, move and delete sample tasks in the interactive board, or reset it at any time. Changes are temporary; no real account or persistent task storage is offered." },
   { id: "plans", question: "Are the pricing plans real?", answer: "No. All plans and prices are illustrative. There is no checkout or subscription." },
   { id: "data", question: "Can I submit the waitlist or contact form?", answer: "Not yet. Both forms are disabled during this preview. Please do not provide personal information." },
 ];
@@ -46,7 +46,7 @@ export default function Home() {
         </div>
       </Section>
       <Section id="demo" className="bg-white">
-        <Heading label="Product preview" title="From scattered tasks to clear progress" description="Explore a sample project board and see how the TaskFlow concept organizes work."/>
+        <Heading label="Product preview" title="From scattered tasks to clear progress" description="Try adding, moving and deleting sample tasks. Watch project progress update as you work. Your changes stay in this page only."/>
         <div className="mx-auto mt-10 max-w-5xl"><BoardPreview/></div>
       </Section>
       <Section id="features">
