@@ -25,7 +25,7 @@ const faq = [
   { id: "live", question: "Is TaskFlow a live SaaS product?", answer: "No. TaskFlow is an independent developer portfolio concept, not an operational task management service." },
   { id: "demo", question: "Can I try the product?", answer: "Yes. Add, move and delete sample tasks in the interactive board, or reset it at any time. Changes are temporary; no real account or persistent task storage is offered." },
   { id: "plans", question: "Are the pricing plans real?", answer: "No. All plans and prices are illustrative. There is no checkout or subscription." },
-  { id: "data", question: "Can I submit the waitlist or contact form?", answer: "Not yet. Both forms are disabled during this preview. Please do not provide personal information." },
+  { id: "data", question: "Can I submit the waitlist or contact form?", answer: "Public submissions are disabled. A development-only form test can validate fictional information without sending it anywhere. Please do not provide personal information." },
 ];
 function Heading({ label, title, description }: { label: string; title: string; description: string }) {
   return <div className="mx-auto max-w-2xl text-center"><p className="text-sm font-bold uppercase tracking-widest text-indigo-700">{label}</p><h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-slate-600">{description}</p></div>;
