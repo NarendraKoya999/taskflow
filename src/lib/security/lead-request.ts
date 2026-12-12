@@ -1,4 +1,5 @@
 import "server-only";
+import { isolatedLeadTestAllowed } from "./test-access";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const BODY_TIMEOUT_MS = 2000;
@@ -11,7 +12,7 @@ export function leadResponse(status: number, message: string, headers?: Record<s
 
 export async function readLeadRequest(request: Request): Promise<{ ok: true; data: unknown } | { ok: false; response: Response }> {
   const fail = (status: number, message: string) => ({ ok: false as const, response: leadResponse(status, message) });
-  if (process.env.LEAD_SUBMISSIONS_ENABLED !== "true") return fail(503, "Submissions are temporarily unavailable.");
+  if (process.env.LEAD_SUBMISSIONS_ENABLED !== "true" || !isolatedLeadTestAllowed(request)) return fail(503, "Submissions are temporarily unavailable.");
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (!configured) return fail(503, "Submissions are temporarily unavailable.");
   let origin: string;
