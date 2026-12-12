@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+const origin = "http://127.0.0.1:3000";
+const token = process.env.LEAD_TEST_TOKEN;
+if (process.env.SUPABASE_URL !== "http://127.0.0.1:54321" || process.env.LEAD_INTEGRATION_TEST_MODE !== "true" || process.env.LEAD_SUBMISSIONS_ENABLED !== "true" || !/^[a-f0-9]{64}$/.test(token ?? "")) {
+  throw new Error("Requires isolated local test configuration. Hosted writes are prohibited.");
+}
+const email = "test-" + randomUUID() + "@example.invalid";
+async function check(label, endpoint, payload, expected, overrides = {}) {
+  const response = await fetch(origin + "/api/" + endpoint, {
+    method: "POST", redirect: "error",
+    headers: { Origin: origin, "Content-Type": "application/json", "x-taskflow-test-token": token, ...overrides },
+    body: typeof payload === "string" ? payload : JSON.stringify(payload),
+    signal: AbortSignal.timeout(12000),
+  });
+  const data = await response.json();
+  assert.equal(response.status, expected, label);
+  assert.equal(data.success, expected >= 200 && expected < 300, label);
+  assert.equal(response.headers.get("cache-control"), "no-store", label);
+  if (expected === 429) assert.equal(response.headers.get("retry-after"), "60");
+  console.log("PASS: " + label);
+  return data;
+}
+await check("Missing test token rejected", "waitlist", {}, 503, {"x-taskflow-test-token": ""});
+await check("Wrong origin rejected", "waitlist", {}, 403, {Origin:"https://example.invalid"});
+await check("Wrong content type rejected", "waitlist", {}, 415, {"Content-Type":"text/plain"});
+await check("Malformed JSON rejected", "waitlist", "{", 400);
+await check("Oversized body rejected", "waitlist", "x".repeat(16385), 413);
+await check("Invalid email rejected", "waitlist", {email:"bad",consent:true}, 400);
+await check("Missing consent rejected", "waitlist", {email,consent:false}, 400);
+await check("Honeypot rejected", "waitlist", {email,consent:true,website:"spam"}, 400);
+await check("Unknown field rejected", "waitlist", {email,consent:true,extra:true}, 400);
+const first = await check("Waitlist insert", "waitlist", {email,consent:true}, 200);
+const second = await check("Duplicate waitlist", "waitlist", {email:email.toUpperCase(),consent:true}, 200);
+assert.deepEqual(first, second);
+await check("Short contact message rejected", "contact", {name:"Demo User",email,subject:"Test",message:"short"}, 400);
+await check("Contact insert", "contact", {name:"Demo User",email,subject:"Synthetic integration test",message:"Fictional test message only."}, 201);
+console.log("Synthetic test identifier: " + email);
+console.log("PASS: HTTP integration suite. Verify local rows and discard isolated database after tests.");
