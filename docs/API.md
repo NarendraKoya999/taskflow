@@ -37,3 +37,6 @@ React Hook Form and Zod resolver share the API field schemas, with a boolean con
 
 ## M9.3 connectivity and deadlines
 Request-body reads have a two-second cancellation timer (408 on timeout). The rate limiter and insert share a six-second outbound abort signal, also linked to request cancellation. Aborting HTTP cannot guarantee a database transaction did not commit. Run `node --env-file=.env.local scripts/check-supabase.mjs` locally to verify the privileged Data API RPC with an invalid endpoint, which returns false before modifying counters. No lead writes are attempted. Keep LEAD_SUBMISSIONS_ENABLED=false. This probe is not a public route. Per-client edge abuse controls and isolated write tests remain required before launch.
+
+## M9.4 isolated integration gate
+The previous enabled flag alone no longer permits writes: development mode, exact loopback Supabase and site URLs, explicit test mode and a 256-bit hex test token header are all required. Production and hosted writes are blocked by application code. The integration script exercises real HTTP responses and synthetic inserts against the disposable local stack. This token gate is not public per-client throttling; that remains a deployment prerequisite. See supabase/README.md.
