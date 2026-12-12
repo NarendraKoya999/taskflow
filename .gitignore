@@ -155,3 +155,27 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+
+# TaskFlow - Next.js generated files
+next-env.d.ts
+
+# Vercel
+.vercel/
+
+# Playwright
+/playwright-report/
+/test-results/
+/playwright/.cache/
+
+# Supabase local development
+/supabase/.temp/
+/supabase/.branches/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env*
+!.env.example
