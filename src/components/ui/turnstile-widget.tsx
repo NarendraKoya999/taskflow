@@ -30,7 +30,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
   if (loading) return loading;
   loading = new Promise<TurnstileApi>((resolve, reject) => {
     let settled = false;
-    let script: HTMLScriptElement | undefined;
+    const script = getApi() ? undefined : document.createElement("script");
     const timer = window.setTimeout(() => fail(), 15000);
     function fail() {
       if (settled) return;
@@ -52,11 +52,10 @@ function loadTurnstile(): Promise<TurnstileApi> {
         });
       } catch { fail(); }
     }
-    if (getApi()) {
+    if (!script) {
       ready();
       return;
     }
-    script = document.createElement("script");
     script.src = scriptUrl;
     script.async = true;
     script.onload = ready;
