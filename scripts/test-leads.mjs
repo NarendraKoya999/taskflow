@@ -18,10 +18,12 @@ const sql = query => execFileSync("docker", ["exec", "-e", "PGOPTIONS=-c stateme
 const counts = () => sql("select (select count(*) from public.waitlist_subscribers), (select count(*) from public.contact_inquiries), (select count(*) from taskflow_private.turnstile_redemptions)");
 const quota = () => sql("select json_build_array((select json_agg(row_to_json(q) order by endpoint) from (select endpoint, window_start, hits from taskflow_private.submission_limits) q), (select json_agg(row_to_json(q) order by endpoint) from (select endpoint, window_start, hits from taskflow_private.client_submission_limits where client_hash='"+clientHash+"') q))");
 const baseline = counts().split("|").map(Number);
+const baselineQuota = quota();
 assert.equal(baseline[2], 0, "Requires empty isolated redemption ledger; allow retention to run, never clear unknown records");
 assert.ok(baseline.every(Number.isSafeInteger));
 const turnstileToken = "XXXX.DUMMY.TOKEN.XXXX";
 const email = "test-" + randomUUID() + "@example.invalid";
+console.log("Synthetic test identifier: " + email);
 let passed = 0;
 const timings = [];
 const redeemedIds = new Set();
@@ -36,6 +38,7 @@ async function check(label, endpoint, payload, expected, overrides = {}, id = ne
   const data = await response.json();
   assert.equal(response.status, expected, label);
   assert.equal(data.success, expected >= 200 && expected < 300, label);
+  if (expected === 400 && label.includes("replay")) assert.equal(data.message, "Please complete a fresh security check.", label);
   assert.equal(response.headers.get("cache-control"), "no-store", label);
   if (expected === 429) assert.equal(response.headers.get("retry-after"), "60");
   const ms = Math.round(performance.now() - start);
@@ -63,6 +66,7 @@ await check("Invalid contact challenge rejected", "contact", {...contact,turnsti
 await check("Malformed synthetic identity rejected", "waitlist", {email,consent:true}, 503, {}, "bad");
 await check("Malformed contact synthetic identity rejected", "contact", contact, 503, {}, "bad");
 assert.deepEqual(counts().split("|").map(Number), baseline, "Validation must not write leads or ledger rows");
+assert.equal(quota(), baselineQuota, "Validation must not consume quotas");
 const delay = (60_000 - Date.now() % 60_000) % 60_000 + 1000;
 console.log("Waiting for the next fixed quota window (local tests only).");
 await new Promise(resolve => setTimeout(resolve, delay));
@@ -103,6 +107,5 @@ for (const [endpoint,hits] of [["waitlist",3],["contact",2]]) {
 assert.equal(sql("select count(*) from public.waitlist_subscribers where email in ('"+email+"','third-"+email+"')"),"2");
 assert.equal(sql("select count(*) from public.contact_inquiries where email='"+email+"'"),"2");
 console.log("PASS: exact ledger hashes, expiry, lead counts and quota counts");
-console.log("Synthetic test identifier: " + email);
 console.log("PASS: " + passed + " HTTP checks; maximum response " + Math.max(...timings) + " ms");
 console.log("Retain evidence; fingerprints expire via Cron. No cleanup or hosted writes performed.");
