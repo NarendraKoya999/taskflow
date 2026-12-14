@@ -59,11 +59,17 @@ begin
   raise notice 'PASS: expired row removed, fresh rows retained, second prune no-op';
 end $$;
 set local role service_role;
-do $$
+do $
+declare
+  v_result text;
+  v_count bigint;
 begin
-  if public.taskflow_redeem_turnstile_token(repeat('b',64)) is distinct from 'redeemed'
-     or (select count(*) from taskflow_private.turnstile_redemptions) <> 10000
-  then raise exception 'Freed capacity not reused'; end if;
+  v_result := public.taskflow_redeem_turnstile_token(repeat('b',64));
+  if v_result is distinct from 'redeemed'
+  then raise exception 'Freed slot redemption returned %, expected redeemed', v_result; end if;
+  select count(*) into v_count from taskflow_private.turnstile_redemptions;
+  if v_count <> 10000
+  then raise exception 'Post-redemption count %, expected 10000', v_count; end if;
   raise notice 'PASS: freed slot reused without exceeding capacity';
 end $$;
 reset role;
