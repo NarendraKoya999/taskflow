@@ -62,7 +62,7 @@ export function ContactForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?: 
       submitting.current = false;
     }
   }
-  return <form method="post" action="/api/contact" noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
+  return <form method="post" action="/api/contact" noValidate onSubmit={event => { void handleSubmit(submit, () => setResult(null))(event); }} className="mt-6 space-y-4">
     <fieldset disabled={disabled || isSubmitting} className="space-y-4">
       <legend className="sr-only">Contact details</legend>
       <div className="grid gap-4 sm:grid-cols-2">
