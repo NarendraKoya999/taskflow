@@ -8,7 +8,7 @@ export async function submitLead(endpoint: "waitlist" | "contact", payload: unkn
   if (mode === "widget-test") return { success: true, message: "Local widget test completed. No lead information was transmitted or stored." };
   if (mode !== "live") return { success: false, message: "Submissions are temporarily unavailable." };
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  const timeout = setTimeout(() => controller.abort(), 13000);
   try {
     const response = await fetch("/api/" + endpoint, {
       method: "POST",
