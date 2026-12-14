@@ -6,12 +6,14 @@ const token = process.env.LEAD_TEST_TOKEN;
 if (process.env.SUPABASE_URL !== "http://127.0.0.1:15421" || process.env.LEAD_INTEGRATION_TEST_MODE !== "true" || process.env.LEAD_SUBMISSIONS_ENABLED !== "true" || process.env.NEXT_PUBLIC_SITE_URL !== origin || !/^[a-f0-9]{64}$/.test(process.env.RATE_LIMIT_HMAC_SECRET ?? "") || !/^[a-f0-9]{64}$/.test(token ?? "")) {
   throw new Error("Requires isolated local test configuration. Hosted writes are prohibited.");
 }
+if (process.env.TURNSTILE_TEST_MODE !== "true" || process.env.TURNSTILE_SECRET_KEY !== "1x0000000000000000000000000000000AA") throw new Error("Requires official passing dummy key in isolated test mode.");
+const turnstileToken = "XXXX.DUMMY.TOKEN.XXXX";
 const email = "test-" + randomUUID() + "@example.invalid";
 async function check(label, endpoint, payload, expected, overrides = {}) {
   const response = await fetch(origin + "/api/" + endpoint, {
     method: "POST", redirect: "error",
     headers: { Origin: origin, "Content-Type": "application/json", "x-taskflow-test-token": token, ...overrides },
-    body: typeof payload === "string" ? payload : JSON.stringify(payload),
+    body: typeof payload === "string" ? payload : JSON.stringify({ turnstileToken, ...payload }),
     signal: AbortSignal.timeout(12000),
   });
   const data = await response.json();
@@ -36,6 +38,12 @@ const delay = (60_000 - Date.now() % 60_000) % 60_000 + 1_000;
 console.log("Waiting for the next fixed quota window (local tests only).");
 await new Promise(resolve => setTimeout(resolve, delay));
 const windowStart = Math.floor(Date.now() / 60_000);
+await check("Missing waitlist challenge rejected", "waitlist", {email,consent:true,turnstileToken:undefined}, 400);
+await check("Invalid waitlist challenge rejected", "waitlist", {email,consent:true,turnstileToken:"invalid-token"}, 400);
+await check("Oversized challenge rejected", "waitlist", {email,consent:true,turnstileToken:"x".repeat(2049)}, 400);
+const contact = {name:"Demo User",email,subject:"Synthetic test",message:"Fictional test message only."};
+await check("Missing contact challenge rejected", "contact", {...contact,turnstileToken:undefined}, 400);
+await check("Invalid contact challenge rejected", "contact", {...contact,turnstileToken:"invalid-token"}, 400);
 const first = await check("Waitlist insert", "waitlist", {email,consent:true}, 200);
 const second = await check("Duplicate waitlist", "waitlist", {email:email.toUpperCase(),consent:true}, 200);
 assert.deepEqual(first, second);
