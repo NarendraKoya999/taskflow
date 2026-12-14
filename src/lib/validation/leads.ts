@@ -16,3 +16,7 @@ export const contactSchema = z.strictObject({
   message: z.string().trim().min(10).max(2000),
   website: honeypot,
 });
+
+const turnstileToken = z.string().min(1).max(2048).regex(/^\S+$/);
+export const waitlistRequestSchema = waitlistSchema.extend({ turnstileToken });
+export const contactRequestSchema = contactSchema.extend({ turnstileToken });
