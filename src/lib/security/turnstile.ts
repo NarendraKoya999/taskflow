@@ -13,7 +13,28 @@ const REJECT_CODES = new Set(["missing-input-response", "invalid-input-response"
 export type TurnstileResult = "verified" | "rejected" | "unavailable";
 export type TurnstileAction = "waitlist" | "contact";
 
-/** No raw IP, token or credential logging. No retries. Not yet wired to routes. */
+// Siteverify remains authoritative; this is an additional application age bound.
+const MAX_AGE_MS = 300_000;
+const FUTURE_SKEW_MS = 5_000;
+
+function checkChallengeFreshness(value: unknown): TurnstileResult {
+  // Accept the documented UTC ISO timestamp with optional millisecond precision.
+  if (typeof value !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+    return "unavailable";
+  }
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return "unavailable";
+  const canonical = value.replace(/(?:\.(\d{1,3}))?Z$/, (_, fraction: string | undefined) =>
+    "." + (fraction ?? "").padEnd(3, "0") + "Z");
+  // Date.parse can normalize invalid calendar dates; reject those explicitly.
+  if (new Date(timestamp).toISOString() !== canonical) return "unavailable";
+  const age = Date.now() - timestamp;
+  if (age < -FUTURE_SKEW_MS) return "unavailable";
+  return age >= MAX_AGE_MS ? "rejected" : "verified";
+}
+
+/** No raw IP, token or credential logging. No retries. */
 export async function verifyTurnstile(
   request: Request,
   token: unknown,
@@ -69,10 +90,11 @@ export async function verifyTurnstile(
     if (data.success !== true || !Array.isArray(codes) || codes.length !== 0 ||
         typeof data.hostname !== "string") return "unavailable";
     if (data.hostname !== hostname) return "rejected";
-    // Cloudflare dummy verification omits action and returns example.com.
+    // Dummy verification omits action, returns example.com and may use a fixed timestamp.
     // This exception is restricted to the authenticated loopback test gate above.
     if (testing) return data.action === undefined ? "verified" : "rejected";
-    return data.action === action ? "verified" : "rejected";
+    if (data.action !== action) return "rejected";
+    return checkChallengeFreshness(data.challenge_ts);
   } catch {
     return "unavailable";
   }
