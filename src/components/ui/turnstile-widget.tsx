@@ -18,47 +18,42 @@ type Options = {
   "unsupported-callback": () => void;
 };
 type TurnstileApi = {
-  ready(callback: () => void): void;
   render(container: HTMLElement, options: Options): string;
   remove(id: string): void;
 };
 const getApi = () => (window as Window & { turnstile?: TurnstileApi }).turnstile;
-const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const scriptUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=taskflowTurnstileLoaded";
+const browser = () => window as Window & { taskflowTurnstileLoaded?: () => void };
 let loading: Promise<TurnstileApi> | undefined;
 
 function loadTurnstile(): Promise<TurnstileApi> {
   if (loading) return loading;
   loading = new Promise<TurnstileApi>((resolve, reject) => {
     let settled = false;
-    const script = getApi() ? undefined : document.createElement("script");
-    const timer = window.setTimeout(() => fail(), 15000);
+    const script = document.createElement("script");
+    const timer = window.setTimeout(fail, 15000);
+    function clear() {
+      window.clearTimeout(timer);
+      if (browser().taskflowTurnstileLoaded === ready) delete browser().taskflowTurnstileLoaded;
+    }
     function fail() {
       if (settled) return;
       settled = true;
-      window.clearTimeout(timer);
-      script?.remove();
+      clear();
+      script.remove();
       reject(new Error("Security check unavailable"));
     }
     function ready() {
       if (settled) return;
-      try {
-        const api = getApi();
-        if (!api) return fail();
-        api.ready(() => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timer);
-          resolve(api);
-        });
-      } catch { fail(); }
+      const api = getApi();
+      if (!api || typeof api.render !== "function" || typeof api.remove !== "function") return fail();
+      settled = true;
+      clear();
+      resolve(api);
     }
-    if (!script) {
-      ready();
-      return;
-    }
+    browser().taskflowTurnstileLoaded = ready;
     script.src = scriptUrl;
     script.async = true;
-    script.onload = ready;
     script.onerror = fail;
     document.head.append(script);
   }).catch(error => {
