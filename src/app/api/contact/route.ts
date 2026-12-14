@@ -1,6 +1,7 @@
-import { contactSchema } from "@/lib/validation/leads";
+import { contactRequestSchema } from "@/lib/validation/leads";
 import { leadResponse, readLeadRequest } from "@/lib/security/lead-request";
 import { takeClientSubmissionSlot, takeSubmissionSlot } from "@/lib/security/submission-limit";
+import { verifyTurnstile } from "@/lib/security/turnstile";
 import { resolveClientHash } from "@/lib/security/client-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -8,10 +9,14 @@ export async function POST(request: Request) {
   try {
     const input = await readLeadRequest(request);
     if (!input.ok) return input.response;
-    const parsed = contactSchema.safeParse(input.data);
+    const parsed = contactRequestSchema.safeParse(input.data);
     if (!parsed.success) return leadResponse(400, "Please check your contact details and message.");
     const clientHash = resolveClientHash(request);
     if (!clientHash) return leadResponse(503, "Submissions are temporarily unavailable.");
+    const verification = await verifyTurnstile(request, parsed.data.turnstileToken, "contact");
+    if (verification === "rejected") return leadResponse(400, "Please complete a fresh security check.");
+    if (verification !== "verified") return leadResponse(503, "Submissions are temporarily unavailable.");
+    request.signal.throwIfAborted();
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
     const client = createSupabaseServerClient();
     const clientLimited = await takeClientSubmissionSlot(client, "contact", clientHash, signal);
