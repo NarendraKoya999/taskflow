@@ -12,7 +12,12 @@ type WidgetOptions = {
 let widgetSequence = 0;
 const renderWidget = vi.fn<(container: HTMLElement, options: WidgetOptions) => string>(() => "widget-" + ++widgetSequence);
 const removeWidget = vi.fn();
-const api = { ready: (callback: () => void) => callback(), render: renderWidget, remove: removeWidget };
+const api = { render: renderWidget, remove: removeWidget };
+const loaded = () => (window as Window & { taskflowTurnstileLoaded?: () => void }).taskflowTurnstileLoaded;
+async function completeLoad() {
+  await waitFor(() => expect(loaded()).toBeTypeOf("function"));
+  act(() => loaded()?.());
+}
 let Widget: typeof import("./turnstile-widget").TurnstileWidget;
 
 beforeEach(async () => {
@@ -42,6 +47,7 @@ describe("TurnstileWidget", () => {
     const waitlist = vi.fn();
     const contact = vi.fn();
     render(<><Widget siteKey={key} action="waitlist" onTokenChange={waitlist} /><Widget siteKey={key} action="contact" onTokenChange={contact} /></>);
+    await completeLoad();
     await waitFor(() => expect(renderWidget).toHaveBeenCalledTimes(2));
     expect(options(0).action).toBe("waitlist");
     expect(options(1).action).toBe("contact");
@@ -54,6 +60,7 @@ describe("TurnstileWidget", () => {
   it("invalidates expired tokens and ignores stale callbacks", async () => {
     const notify = vi.fn();
     render(<Widget siteKey={key} action="waitlist" onTokenChange={notify} />);
+    await completeLoad();
     await waitFor(() => expect(renderWidget).toHaveBeenCalledTimes(1));
     act(() => options().callback("token"));
     act(() => options()["expired-callback"]());
@@ -65,6 +72,7 @@ describe("TurnstileWidget", () => {
   it("recreates the widget after error and manual retry", async () => {
     const notify = vi.fn();
     render(<Widget siteKey={key} action="contact" onTokenChange={notify} />);
+    await completeLoad();
     await waitFor(() => expect(renderWidget).toHaveBeenCalledTimes(1));
     act(() => { options()["error-callback"](); });
     fireEvent.click(screen.getByRole("button", { name: "Retry security check" }));
@@ -75,6 +83,7 @@ describe("TurnstileWidget", () => {
   it("clears tokens and removes widgets on reset and unmount", async () => {
     const notify = vi.fn();
     const view = render(<Widget siteKey={key} action="contact" onTokenChange={notify} />);
+    await completeLoad();
     await waitFor(() => expect(renderWidget).toHaveBeenCalledTimes(1));
     act(() => options().callback("token"));
     view.rerender(<Widget siteKey={key} action="contact" onTokenChange={notify} resetVersion={1} />);
@@ -98,8 +107,8 @@ describe("TurnstileWidget", () => {
     render(<><Widget siteKey={key} action="waitlist" onTokenChange={vi.fn()} /><Widget siteKey={key} action="contact" onTokenChange={vi.fn()} /></>);
     await waitFor(() => expect(document.querySelectorAll('script[src*="challenges.cloudflare.com/turnstile"]')).toHaveLength(1));
     Object.defineProperty(window, "turnstile", { configurable: true, writable: true, value: api });
-    const script = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')!;
-    fireEvent.load(script);
+    expect(renderWidget).not.toHaveBeenCalled();
+    await completeLoad();
     await waitFor(() => expect(renderWidget).toHaveBeenCalledTimes(2));
   });
 });
