@@ -9,7 +9,8 @@ type WidgetOptions = {
   "error-callback": () => boolean;
   "timeout-callback": () => void;
 };
-const renderWidget = vi.fn<(container: HTMLElement, options: WidgetOptions) => string>(() => "widget-" + renderWidget.mock.calls.length);
+let widgetSequence = 0;
+const renderWidget = vi.fn<(container: HTMLElement, options: WidgetOptions) => string>(() => "widget-" + ++widgetSequence);
 const removeWidget = vi.fn();
 const api = { ready: (callback: () => void) => callback(), render: renderWidget, remove: removeWidget };
 let Widget: typeof import("./turnstile-widget").TurnstileWidget;
@@ -18,6 +19,7 @@ beforeEach(async () => {
   vi.resetModules();
   // Preserve the React instance used by Testing Library across module resets.
   vi.doMock("react", async () => react);
+  widgetSequence = 0;
   renderWidget.mockClear();
   removeWidget.mockClear();
   Object.defineProperty(window, "turnstile", { configurable: true, writable: true, value: api });
