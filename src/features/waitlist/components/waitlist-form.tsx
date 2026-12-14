@@ -59,7 +59,7 @@ export function WaitlistForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?:
       submitting.current = false;
     }
   }
-  return <form method="post" action="/api/waitlist" noValidate onSubmit={handleSubmit(submit, () => setResult(null))} className="mt-6 space-y-4">
+  return <form method="post" action="/api/waitlist" noValidate onSubmit={event => { void handleSubmit(submit, () => setResult(null))(event); }} className="mt-6 space-y-4">
     <fieldset disabled={disabled || isSubmitting} className="space-y-4">
       <legend className="sr-only">Waitlist details</legend>
       <div>
