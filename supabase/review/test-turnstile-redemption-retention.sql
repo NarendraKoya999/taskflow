@@ -59,7 +59,7 @@ begin
   raise notice 'PASS: expired row removed, fresh rows retained, second prune no-op';
 end $$;
 set local role service_role;
-do $
+do $$
 declare
   v_result text;
   v_count bigint;
