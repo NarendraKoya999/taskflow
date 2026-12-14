@@ -2,7 +2,7 @@ import { waitlistRequestSchema } from "@/lib/validation/leads";
 import { leadResponse, readLeadRequest } from "@/lib/security/lead-request";
 import { takeClientSubmissionSlot, takeSubmissionSlot } from "@/lib/security/submission-limit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
-import { resolveTurnstileFingerprint } from "@/lib/security/turnstile-fingerprint";
+import { resolveVerifiedTurnstileFingerprint } from "@/lib/security/turnstile-fingerprint";
 import { redeemTurnstileFingerprint } from "@/lib/security/turnstile-redemption";
 import { resolveClientHash } from "@/lib/security/client-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (verification === "rejected") return leadResponse(400, "Please complete a fresh security check.");
     if (verification !== "verified") return leadResponse(503, "Submissions are temporarily unavailable.");
     request.signal.throwIfAborted();
-    const fingerprint = resolveTurnstileFingerprint(parsed.data.turnstileToken);
+    const fingerprint = resolveVerifiedTurnstileFingerprint(request, parsed.data.turnstileToken);
     if (!fingerprint) return leadResponse(503, "Submissions are temporarily unavailable.");
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
     const client = createSupabaseServerClient();
