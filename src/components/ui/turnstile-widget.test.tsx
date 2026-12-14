@@ -9,7 +9,7 @@ type WidgetOptions = {
   "error-callback": () => boolean;
   "timeout-callback": () => void;
 };
-const renderWidget = vi.fn((_container: HTMLElement, _options: WidgetOptions) => "widget-" + renderWidget.mock.calls.length);
+const renderWidget = vi.fn<(container: HTMLElement, options: WidgetOptions) => string>(() => "widget-" + renderWidget.mock.calls.length);
 const removeWidget = vi.fn();
 const api = { ready: (callback: () => void) => callback(), render: renderWidget, remove: removeWidget };
 let Widget: typeof import("./turnstile-widget").TurnstileWidget;
