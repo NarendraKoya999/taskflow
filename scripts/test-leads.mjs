@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const origin = "http://127.0.0.1:3000";
 const token = process.env.LEAD_TEST_TOKEN;
-if (process.env.SUPABASE_URL !== "http://127.0.0.1:54321" || process.env.LEAD_INTEGRATION_TEST_MODE !== "true" || process.env.LEAD_SUBMISSIONS_ENABLED !== "true" || !/^[a-f0-9]{64}$/.test(token ?? "")) {
+if (process.env.SUPABASE_URL !== "http://127.0.0.1:15421" || process.env.LEAD_INTEGRATION_TEST_MODE !== "true" || process.env.LEAD_SUBMISSIONS_ENABLED !== "true" || !/^[a-f0-9]{64}$/.test(token ?? "")) {
   throw new Error("Requires isolated local test configuration. Hosted writes are prohibited.");
 }
 const email = "test-" + randomUUID() + "@example.invalid";
