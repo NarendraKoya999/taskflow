@@ -6,7 +6,7 @@ JSON over HTTPS. Public POST endpoints only. No public listing of subscribers or
 ## POST /api/waitlist
 Request:
 ```json
-{"email":"user@example.com","consent":true}
+{"email":"user@example.com","consent":true,"turnstileToken":"<fresh-token>"}
 ```
 Email required, normalized, valid format, max 254 chars; consent must be true. Server assigns consent timestamp. New and duplicate submissions return HTTP 200 with the same response:
 ```json
@@ -16,7 +16,7 @@ Email required, normalized, valid format, max 254 chars; consent must be true. S
 ## POST /api/contact
 Request:
 ```json
-{"name":"Demo User","email":"user@example.com","subject":"Product inquiry","message":"I would like to know more about TaskFlow."}
+{"name":"Demo User","email":"user@example.com","subject":"Product inquiry","message":"I would like to know more about TaskFlow.","turnstileToken":"<fresh-token>"}
 ```
 Validate name 2–100, email format/max 254, subject 3–150, message 10–2000 chars after trim. Provide clear privacy notice before submission.
 HTTP 201:
@@ -52,3 +52,6 @@ The server-only utility posts the token and server secret to the fixed HTTPS Clo
 
 ## M9.5.5.5 frontend widget (not mounted by forms yet)
 The reusable client component at src/components/ui/turnstile-widget.tsx accepts siteKey, action, onTokenChange and optional resetVersion. Mount only in an explicitly permitted form mode; never mount it on disabled forms or silently bypass a missing token. Shared explicit Cloudflare script loading has a 15-second deadline; each widget has independent callbacks, manual retry, token invalidation and removal on cleanup. The component clears tokens on expiration, error, reset and unmount; its conservative 290-second local timer is not a substitute for Siteverify. Parent forms must synchronously consume/clear the token before submission, increment resetVersion after every attempted submission, disable overlapping attempts, and never persist tokens or put them in URLs. Dummy site keys are restricted to loopback development; no production widget is configured yet. No API routes or existing forms changed in this step. The jsdom lifecycle tests mock Cloudflare, not real browser challenges. See https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/ and the widget configurations guide. Before mounting, review privacy disclosures and CSP allowances for challenges.cloudflare.com. Public submissions remain disabled.
+
+## M9.5.5.6 form and API integration
+Both strict API schemas now require turnstileToken (1–2048 non-whitespace characters); the form-only schemas remain unchanged. After access and payload validation and resolving the client hash, both routes require Siteverify success before creating the Supabase client, consuming quotas or inserting leads. Rejected challenge returns generic 400; unavailable verification returns 503. The token is never included in insert fields. The client deadline is now 13 seconds to allow for the two-second request read, three-second verification and six-second database deadline; network overhead can still cause cancellation. The forms keep tokens in memory, synchronously consume them, prevent overlapping attempts and reset the widget after each valid submission attempt. The page never selects live mode. The new NEXT_PUBLIC_TURNSTILE_WIDGET_TEST_MODE=true is restricted to development with the exact configured loopback site URL and uses the official passing dummy site key. It takes precedence over the older local validation test flag, contacts Cloudflare for browser challenge information, and does not transmit lead fields or the private integration token. Browser widget and authenticated HTTP database tests are deliberately separate. The HTTP suite uses official passing dummy credentials and checks missing, malformed and invalid tokens before quotas. Dummy tokens are intentionally reusable in that isolated gate; this does not prove real token expiration or concurrent replay protection. Before launch implement the production identity adapter, real widget configuration, privacy review, edge abuse protection, replay safeguards and real browser/server verification. No public submissions are enabled.
