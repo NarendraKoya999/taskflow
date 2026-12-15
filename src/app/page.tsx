@@ -10,7 +10,7 @@ import { BoardPreview } from "@/components/sections/board-preview";
 import { Pricing } from "@/components/sections/pricing";
 import { LeadPreview } from "@/components/sections/lead-preview";
 
-const links = [{ href: "#features", label: "Features" }, { href: "#demo", label: "Demo" }, { href: "#pricing", label: "Pricing" }, { href: "#faq", label: "FAQ" }];
+const links = [{ href: "#features", label: "Features" }, { href: "#pricing", label: "Pricing" }, { href: "#faq", label: "FAQ" }];
 const features = [
   ["01", "See the whole picture", "Bring tasks into clear boards so priorities and next steps are easy to find."],
   ["02", "Make ownership clear", "Imagine a shared workspace where every task has a purpose and an owner."],
@@ -25,7 +25,7 @@ const faq = [
   { id: "live", question: "Is TaskFlow a live SaaS product?", answer: "No. TaskFlow is an independent developer portfolio concept, not an operational task management service." },
   { id: "demo", question: "Can I try the product?", answer: "Yes. Add, move and delete sample tasks in the interactive board, or reset it at any time. Changes are temporary; no real account or persistent task storage is offered." },
   { id: "plans", question: "Are the pricing plans real?", answer: "No. All plans and prices are illustrative. There is no checkout or subscription." },
-  { id: "data", question: "Can I submit the waitlist or contact form?", answer: "Not yet. Both forms are disabled during this preview. Please do not provide personal information." },
+  { id: "data", question: "Can I submit the waitlist or contact form?", answer: "Public submissions are disabled. A development-only form test can validate fictional information without sending it anywhere. Please do not provide personal information." },
 ];
 function Heading({ label, title, description }: { label: string; title: string; description: string }) {
   return <div className="mx-auto max-w-2xl text-center"><p className="text-sm font-bold uppercase tracking-widest text-indigo-700">{label}</p><h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h2><p className="mt-4 leading-relaxed text-slate-600">{description}</p></div>;
@@ -34,14 +34,14 @@ function Heading({ label, title, description }: { label: string; title: string; 
 export default function Home() {
   return <>
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4">Skip to content</a>
-    <Navbar links={links} action={{ href: "#waitlist", label: "Join waitlist" }}/>
+    <Navbar links={links} action={{ href: "#demo", label: "Try the demo" }}/>
     <main id="main" tabIndex={-1} className="flex-1">
       <Section className="bg-gradient-to-b from-indigo-50 to-white">
         <div className="mx-auto max-w-4xl text-center">
           <Badge tone="accent">Independent SaaS portfolio concept</Badge>
           <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight text-slate-900 sm:text-6xl lg:text-7xl">Less chaos.<br/><span className="text-indigo-700">More progress.</span></h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-slate-600">Imagine a calmer way to organize projects, align your team and focus on the work that matters — all in one workspace.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3"><a href="#waitlist" className={buttonClasses()}>Join the waitlist</a><a href="#demo" className={buttonClasses("secondary")}>Explore demo</a></div>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><a href="#demo" className={buttonClasses()}>Try the demo</a><a href="#features" className={buttonClasses("secondary")}>Explore features</a></div>
           <p className="mt-4 text-sm text-slate-600">Concept preview · No account or payment required</p>
         </div>
       </Section>
@@ -70,6 +70,6 @@ export default function Home() {
       </Section>
       <Section className="bg-indigo-50"><LeadPreview/></Section>
     </main>
-    <footer className="border-t border-slate-200 bg-white py-10"><Container className="flex flex-wrap items-start justify-between gap-6"><div><p className="text-xl font-bold">TaskFlow</p><p className="mt-2 max-w-sm text-sm text-slate-600">An independent developer portfolio concept. Not a live SaaS service.</p></div><nav aria-label="Footer navigation" className="flex flex-wrap gap-4 text-sm text-slate-700">{links.map(link => <a key={link.href} href={link.href} className="underline underline-offset-4">{link.label}</a>)}<a href="#contact" className="underline underline-offset-4">Contact</a><Link href="/privacy" className="underline underline-offset-4">Privacy</Link></nav></Container></footer>
+    <footer className="border-t border-slate-200 bg-white py-10"><Container className="flex flex-wrap items-start justify-between gap-6"><div><p className="text-xl font-bold">TaskFlow</p><p className="mt-2 max-w-sm text-sm text-slate-600">An independent developer portfolio concept. Not a live SaaS service.</p></div><nav aria-label="Footer navigation" className="flex flex-wrap gap-4 text-sm text-slate-700">{[...links, { href: "#demo", label: "Demo" }].map(link => <a key={link.href} href={link.href} className="underline underline-offset-4">{link.label}</a>)}<a href="#contact" className="underline underline-offset-4">Contact</a><Link href="/privacy" className="underline underline-offset-4">Privacy</Link></nav></Container></footer>
   </>;
 }
