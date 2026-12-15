@@ -251,3 +251,77 @@ all-scope credential exception or account-specific secret controls established.
 No deployment, project creation, actual hosted credentials or lead activation
 authorized. PR #7 remains open and draft at dbb9080. This closure changes
 only documentation; local synchronization is housekeeping.
+
+## Conditional risk acceptance — M9.5.6.3.4.5.2 (2026-12-15)
+
+Operator explicitly accepted all five conditions: limited build-time exposure
+of disposable diagnostic credentials; 30-minute operational window and
+60-minute maximum remaining validity; mandatory secret marking/scanning and
+backend credential isolation; shutdown, disposal and project cleanup; separate
+approval for credential generation, creation, deployment and production
+integration. This is a temporary experiment exception, not production approval.
+Account-specific secret controls and inherited-variable isolation must be
+verified before activation. No paid upgrade or actual credentials authorized.
+
+## Hosted verification plan — M9.5.6.3.4.6
+
+Planning only. Use the dedicated spike and separately approved temporary project.
+Record actual commit, assigned HTTPS origin, deploy IDs, Node/npm/adapter
+versions, runtime evidence and usage without recording raw IPs or secrets.
+Initial deployment must have all six safety flags false, no diagnostic origin,
+expiration or secret values, and all seven forbidden backend variables absent.
+Inspect inherited team variables and effective configuration; no shared secrets.
+Verify 12 disabled-state HTTP checks (landing/privacy 200, eight diagnostic
+checks 404, both lead POSTs 503), no-store and absence of CORS permission on API
+responses; verify frontend and selected client assets. Never submit real leads.
+Inspect secret-marking/scanning controls before asking for activation approval.
+No secret scan exclusions. Do not rely on prior documentation claims alone;
+verify plan-specific capabilities and provider trust clarification.
+
+After separate approval, configure fresh independent 32-byte disposable keys
+and exact origin, canonical UTC expiration 30 minutes from configuration;
+retain at least 10 minutes for testing after build. Never extend the deadline
+or reuse keys. If build consumes the window, stop. Keep all five lead flags
+false and backend credentials absent. Use a local bounded test harness,
+manual redirects, HTTPS, short request timeout, no automatic retries, and no
+logging of tokens, raw IPs or response fingerprints. Record comparisons only.
+Use fresh random challenges per comparison group; same challenge for equality
+tests, independent challenge for unlinkability check. Do not infer IP identity
+from HMAC alone: use two independently established stable egress networks,
+account for IPv4/IPv6 or NAT changes, and report inconclusive results honestly.
+
+Test groups and planned application-level request ceilings (not quotas):
+initial disabled smoke 12; active authorization/body/URL negatives 25;
+baseline and cross-network comparisons 12; forwarding-header tests 24;
+concurrency (two networks, batches <=4) 16; alternate deploy/function URLs 12;
+post-expiration and shutdown checks 12. Total <=113 planned HTTP requests,
+excluding browser assets and provider-generated invocations. Track actual
+usage, retain total experiment ceilings of 15 build minutes, 1 GB bandwidth,
+500 serverless and 500 edge invocations. These are operator thresholds, not
+provider-enforced limits. Stop on unexpected success, context failure,
+fingerprint mismatch within stable egress, secret exposure, unexpected
+traffic, cost/plan change, deadline or resource threshold.
+
+Expected active contract: valid POST 200 with only ok/family/fingerprint;
+invalid/missing auth or origin 403; disabled/expired config 404; malformed
+body 400, oversized body 413, unsupported media 415; unavailable context 503.
+Provider-generated errors may differ and require investigation. Check
+individual/combined/duplicate forwarding headers against same-network
+baseline using reserved documentation IPs; never use real third-party IPs.
+Compare same/different challenge and network fingerprints; verify synthetic
+header values do not affect observed identity. Test alternate deploy URLs
+and documented direct function ingress paths without following redirects
+or sending credentials to other origins. Test expiry rejection only within
+approved cleanup window; if cleanup must occur earlier, record not tested.
+Concurrent responses must match the corresponding network baseline, not
+cross over. Actual infrastructure behavior cannot be proven by mock tests.
+
+Keep evidence to timestamps, status, response shape, family, boolean
+comparison outcomes, versions and aggregate counts. No raw response dumps.
+No production resolver integration until provider trust is adequately
+established and hosted tests pass. Finite spoof tests cannot prove a general
+security guarantee. If trust is unsupported or results ambiguous, stop.
+Before deployment, review streaming reader robustness (including empty
+chunks), prepare and locally test the hosted harness, finalize cleanup and
+obtain explicit approval. No new runtime code is included in this plan.
+PR #7 must remain open/draft at dbb9080; no lead activation or database writes.
