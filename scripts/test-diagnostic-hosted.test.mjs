@@ -86,6 +86,8 @@ test("active comparisons and bounded concurrency using synthetic transport",asyn
     if(opts.method!=="POST") return rejection(404);
     if(opts.headers["x-taskflow-diagnostic-token"]!==token||opts.headers.origin!==origin) return rejection(403);
     if(opts.headers["content-type"]!=="application/json") return rejection(415);
+    const encoding=opts.headers["content-encoding"];
+    if(encoding!==undefined && encoding.toLowerCase()!=="identity") return rejection(415);
     if(opts.body.length>512) return rejection(413);
     let v;try{v=JSON.parse(opts.body);}catch{return rejection(400);}
     if(v.challenge.length!==64)return rejection(400);
@@ -94,7 +96,7 @@ test("active comparisons and bounded concurrency using synthetic transport",asyn
   const summary=await h.run();
   assert.equal(summary.requests,calls);
   assert.equal(peak,4);
-  assert.ok(calls<=113);
+  assert.equal(calls,37);
   assert.equal(JSON.stringify(events).includes(token),false);
   assert.equal(events.every(e=>e.passed===true),true);
   assert.equal(events.some(e=>"fingerprint" in e),false);
