@@ -5,10 +5,11 @@ No deployment, real provider credentials, or database writes are required for en
 
 ## Configuration contract
 
-All four TASKFLOW_DIAGNOSTIC_* variables are server-only. The endpoint must reject
+All five TASKFLOW_DIAGNOSTIC_* variables are server-only. The endpoint must reject
 requests unless TASKFLOW_DIAGNOSTIC_ENABLED is exactly true, the origin is a
 canonical HTTPS origin for the approved temporary site, and both secrets are
-distinct 64-character lowercase hexadecimal strings. Reject secret reuse with
+distinct 64-character lowercase hexadecimal strings. A canonical UTC expiration
+must also be valid and no more than 60 minutes in the future. Reject secret reuse with
 existing lead, rate-limit, replay, or provider credentials. No default keys,
 header-derived origins, or client identity fallbacks. Check configuration at
 request time, not build time. Implementation and local negative tests are complete; hosted verification is pending.
@@ -25,7 +26,8 @@ secrets, or stable IP fingerprints. No diagnostic logging of these values.
 
 Use a separate ignored .env.diagnostic.local file, not .env.local or
 .env.integration.local. Next.js does not automatically load this custom file.
-Keep the activation flag false and origin blank until deployment approval.
+Keep the activation flag false and origin and expiration blank until separately
+approved activation.
 Generate two independent local test secrets using Node crypto.randomBytes(32).
 Never print, commit, upload to chat, or reuse them for hosted tests.
 Do not import the existing .env.local into Netlify.
@@ -76,7 +78,9 @@ POST /api/internal/client-context-check only; dedicated
 x-taskflow-diagnostic-token header; exact Origin and request URL origin/path.
 All five lead/widget/integration flags must be explicitly false and the seven
 backend credential variables empty or absent. Authenticate before body reading,
-recheck after reading, then extract getContext().ip without header fallback.
+recheck after reading (including unchanged expiration), then extract
+getContext().ip without header fallback. Check expiration again before returning
+a fingerprint.
 Body: one literal challenge field with 64 lowercase hexadecimal characters;
 512 actual bytes maximum, two-second application read deadline, strict UTF-8.
 No compressed bodies except identity encoding. Success JSON contains only
@@ -186,3 +190,37 @@ adapter URL reconstruction, actual concurrent context isolation, provider
 buffering and log privacy remain unverified. Local mocked SDK tests cannot
 establish those properties. Public submissions remain disabled; do not
 merge the spike into PR #7.
+
+
+## Diagnostic lifetime hardening — M9.5.6.3.4.5.1
+
+Implementation added on the spike only; local regression acceptance pending.
+TASKFLOW_DIAGNOSTIC_EXPIRES_AT is mandatory for enabled diagnostics.
+Accept only the exact UTC format YYYY-MM-DDTHH:mm:ss.sssZ (24 ASCII characters),
+validated by parsing and round-tripping to ISO. Reject absent, malformed,
+normalized-invalid, expired or more-than-60-minute remaining lifetimes with
+generic HTTP 404 before consuming the request body or accessing context.
+The remaining validity interval is (0, 3600000] milliseconds, inclusive at
+60 minutes and exclusive at expiration. The absolute deadline is checked
+again after body reading, must match the initial authorization deadline,
+and is checked before the successful response is constructed. No deadline
+or credential is exposed in a response. Caller headers cannot set it.
+
+This is an absolute wall-clock deadline, not a proof of credential issuance
+time or a monotonic lifetime timer. A far-future misconfiguration is rejected
+while more than an hour away but can become valid when it enters the permitted
+window; clock rollback can also affect validity. Set a fresh deadline only
+after activation approval, never extend an active experiment, and use a
+short operator-supervised window (including build time). If the build consumes
+the window, stop rather than extend old credentials. Expiration does not
+revoke a secret or prevent provider invocation charges; it does not guarantee
+that a response already constructed will reach a client before expiration.
+Disable/delete the temporary project and verify old deploy URLs are inaccessible.
+No actual hosted credentials or projects created. No deployment authorized.
+
+The previously accepted 474-test credential-free build is historical evidence
+for the pre-expiration code. Run focused authorization and route suites,
+full regression, typecheck, lint, and a fresh credential-free production build
+and disabled HTTP smoke tests before hosted readiness. The isolated environment
+preflight must also remove TASKFLOW_DIAGNOSTIC_EXPIRES_AT from the process.
+No changes to lead submission gates, production resolver or PR #7.
