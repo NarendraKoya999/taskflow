@@ -378,3 +378,23 @@ no provider authenticity guarantee follows from synthetic tests. Next review:
 M9.5.6.3.4.6.2 streaming reader robustness, including empty chunks.
 PR #7 independently verified open and draft at dbb9080. No project creation,
 deployment, database changes or public lead activation authorized.
+
+## Streaming robustness — M9.5.6.3.4.6.2
+
+Source review identified potential nonprogressing zero-byte chunks and repeated
+Promise.race subscriptions to one unresolved interruption promise. No hosted
+vulnerability established. Reader now rejects empty/non-byte chunks with 400,
+limits reads to 513 (512 one-byte data chunks plus EOF), preserves 512-byte
+actual limit and 2000ms deadline, checks monotonic performance.now before
+and after reads and before success. A single pending WHATWG reader.read is
+unblocked by cancellation on timeout/abort; no repeated shared promise races.
+Cancellation is idempotent and not awaited; rejection absorbed. Completed
+streams are not cancelled. Timer, abort listener and reader lock cleaned up.
+This relies on standards-compliant WHATWG streams; synchronous blocking
+producer code or provider buffering cannot be preempted by application timers.
+Empty chunks are intentionally rejected even if an adapter could emit them
+legitimately; verify actual hosted behavior before acceptance. Added 12
+reader test cases (expected 60 reader tests, 528 application tests total),
+including fragmented limits, nonprogress, monotonic clock, cancellation and
+cleanup. Local execution pending. No lead routes or dependency changes.
+No hosted requests, credentials, projects or deployment authorized.
