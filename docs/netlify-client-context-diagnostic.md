@@ -497,3 +497,69 @@ https://docs.netlify.com/manage/projects/disable-project/
 https://docs.netlify.com/build/configure-builds/stop-or-activate-builds/
 https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/
 https://docs.netlify.com/build/functions/environment-variables/
+
+## Conditional account preflight acceptance (2026-12-15)
+
+M9.5.6.3.4.8 readiness decision: GO for local preparation; conditional GO
+for initial credential-free deployment only after pre-build isolation and
+separate explicit approval; NO-GO for diagnostic activation, production
+client identity integration and public lead activation. M9.5.6.3.5.1 account
+preflight reviewed. Operator screenshots: Narendra team Free Legacy, no
+saved payment card, 0/300 build minutes, 0/1 concurrent builds, bandwidth
+overview 946 KB vs detailed 1.1 MB (use larger baseline; periods differ),
+no reported Serverless or Edge Function requests in selected time range.
+Four existing projects visible: narendra-koya-web-development-service,
+googlekeepcloneproject, game-project-whack-a-mole, githubwrapper. No
+temporary project visible. Team shared environment feature locked to paid
+plans; this does not prove absence of inherited values. GitHub installation
+shows only two selected repos, taskflow and narendra-koya-web-development-services;
+public read-only access remains possible. Support question reported unanswered.
+Account-specific Function entitlements not directly displayed.
+
+Operator explicitly accepted five conditions: account-wide Legacy Free
+suspension risk; operational resource thresholds and monitoring limitations;
+no payment method, paid services or migration; verify effective environment
+isolation before first build; no creation, credentials or deployment authorized.
+Official Legacy pricing and FAQ reviewed December 15, 2026:
+https://docs.netlify.com/manage/billing/billing-for-legacy-plans/legacy-pricing-plans/
+https://docs.netlify.com/manage/billing/billing-for-legacy-plans/billing-faq-for-legacy-plans/
+Legacy FAQ specifies account-wide pause for non-build metered limits and
+upgrade for recovery; general paused-project documentation also mentions
+next-cycle recovery. Do not assume free recovery given conflicting guidance.
+Keep existing 15 build minute, 1 GB, 500 Serverless, 500 Edge, 113 direct
+request, four concurrent request ceilings and zero additional cost.
+Risk acceptance is not a provider-enforced cap or proof of entitlement.
+
+## Initial credential-free deployment configuration plan
+
+Planning only. Proposed team Narendra, project taskflow-compat (availability
+and ownership unverified), repo NarendraKoya999/taskflow, production branch
+spike/netlify-client-context. Repository root, npm run build, .next publish,
+default functions/package directories, automatic OpenNext adapter; record
+actual adapter and build commit. Build NODE_VERSION=24.13.0, NPM_VERSION=11.21.1,
+AWS_LAMBDA_JS_RUNTIME=nodejs24.x as planned; actual versions must be verified.
+No dependency overrides, no global NODE_ENV setting, no credentials imported.
+All six safety flags explicitly false: LEAD_SUBMISSIONS_ENABLED,
+LEAD_INTEGRATION_TEST_MODE, NEXT_PUBLIC_LEAD_FORM_TEST_MODE,
+NEXT_PUBLIC_TURNSTILE_WIDGET_TEST_MODE, TURNSTILE_TEST_MODE,
+TASKFLOW_DIAGNOSTIC_ENABLED. NEXT_PUBLIC_SITE_URL exact actual assigned HTTPS
+origin, not guessed. All seven backend variables and four diagnostic
+origin/auth/HMAC/expiration variables absent; hosted harness variables and
+any other sensitive inherited values absent. No custom domain, paid addons,
+hooks, scheduled tasks, previews or branch deploys. Public site exposure
+expected on Legacy Free, not private. Initial import can trigger publication;
+verify all effective variables and branch settings before final publish action.
+If the UI cannot establish exact assigned origin, environment isolation or
+safe build controls before first build, STOP; review a separately approved
+no-build creation/configuration route rather than accepting defaults.
+No actual creation, import, credentials, build or hosted tests authorized.
+Before separately approved execution reconfirm current usage, repo revision,
+project identity and emergency disable controls. Capture sanitized settings.
+After separately approved disabled build, stop further builds and verify
+12 HTTP checks and frontend; no active diagnostics or production integration.
+Official setup references:
+https://docs.netlify.com/manage/projects/add-new-project/
+https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/
+https://docs.netlify.com/build/functions/configuration/
+https://docs.netlify.com/build/configure-builds/manage-dependencies/
+PR #7 remains open/draft at dbb9080; no runtime changes in this record.
