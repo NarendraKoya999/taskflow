@@ -8,6 +8,7 @@ const HEX = /^[a-f0-9]{64}$/;
 const LIMIT = 113;
 const TIMEOUT = 5000;
 const MAX_RESPONSE = 1024 * 1024;
+const MODE_LIMITS = { disabled: 12, active: 40, expired: 3 };
 const fail = () => new Error("Hosted verification stopped; inspect sanitized results.");
 const isHex = value => typeof value === "string" && value.length === 64 && HEX.test(value);
 export function approvedOrigin(value) {
@@ -72,6 +73,7 @@ export function transport(url, { method, headers, body }, timeout = TIMEOUT) {
 export function createHarness(cfg, send = transport, report = () => {}, clock = Date.now) {
   const origin = approvedOrigin(cfg.origin);
   let requests = 0, running = 0, stopped = false;
+  if (!Object.hasOwn(MODE_LIMITS, cfg.mode)) throw fail();
   function checkTime() {
     const now = clock();
     if (cfg.mode === "active" && !(cfg.expires > now && cfg.expires - now <= 1800000)) throw fail();
@@ -79,7 +81,7 @@ export function createHarness(cfg, send = transport, report = () => {}, clock = 
   }
   async function check(label, path, status, opts = {}, expected) {
     // Labels are internal constants; never include arbitrary network data.
-    if (stopped || requests >= LIMIT || running >= 4) throw fail();
+    if (stopped || requests >= Math.min(LIMIT, MODE_LIMITS[cfg.mode]) || running >= 4) throw fail();
     if (!["/", "/privacy", DIAG, "/api/waitlist", "/api/contact"].includes(path)) throw fail();
     checkTime();
     requests++; running++;
@@ -89,7 +91,8 @@ export function createHarness(cfg, send = transport, report = () => {}, clock = 
         headers: { "accept-encoding": "identity", ...opts.headers },
         body: opts.body,
       });
-      if (response.status !== status) throw fail();
+      if (stopped || response.status !== status) throw fail();
+      checkTime();
       let value;
       if (path.startsWith("/api/")) {
         if (!/(?:^|,\s*)no-store(?:,|$)/i.test(response.headers["cache-control"] ?? "") ||
@@ -157,10 +160,14 @@ export function createHarness(cfg, send = transport, report = () => {}, clock = 
       await check("wrong auth", DIAG, 403, authorized(nonce, {"x-taskflow-diagnostic-token": wrong}));
       await check("duplicate auth", DIAG, 403, authorized(nonce, {"x-taskflow-diagnostic-token": [cfg.token,cfg.token]}));
       await check("wrong origin", DIAG, 403, authorized(nonce, {origin:"https://example.invalid"}));
+      const absentOrigin = authorized(nonce);
+      delete absentOrigin.headers.origin;
+      await check("missing origin", DIAG, 403, absentOrigin);
       await check("invalid JSON", DIAG, 400, {...authorized(nonce),body:"{"});
       await check("invalid challenge", DIAG, 400, {...authorized(nonce),body:'{"challenge":"invalid"}'});
       await check("oversize", DIAG, 413, {...authorized(nonce),body:" ".repeat(513)});
       await check("wrong media", DIAG, 415, authorized(nonce, {"content-type":"text/plain"}));
+      await check("wrong encoding", DIAG, 415, authorized(nonce, {"content-encoding":"gzip"}));
       for (const method of ["GET","PUT","PATCH","DELETE","OPTIONS","HEAD"])
         await check("active " + method, DIAG, 404, {method});
       const spoof = {"x-forwarded-for":"192.0.2.99","x-real-ip":"192.0.2.99",
