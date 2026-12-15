@@ -2,6 +2,8 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 
 const SECRET = /^[a-f0-9]{64}$/;
+const validSecret = (value: string | undefined | null): value is string =>
+  typeof value === "string" && value.length === 64 && SECRET.test(value);
 const DISABLED_FLAGS = [
   "LEAD_SUBMISSIONS_ENABLED", "LEAD_INTEGRATION_TEST_MODE",
   "NEXT_PUBLIC_LEAD_FORM_TEST_MODE", "NEXT_PUBLIC_TURNSTILE_WIDGET_TEST_MODE",
@@ -40,14 +42,14 @@ export function authorizeDiagnostic(request: Request): DiagnosticAuthorization {
   const origin = process.env.TASKFLOW_DIAGNOSTIC_ORIGIN;
   const token = process.env.TASKFLOW_DIAGNOSTIC_AUTH_TOKEN;
   const hmacSecret = process.env.TASKFLOW_DIAGNOSTIC_HMAC_SECRET;
-  if (!canonicalHttpsOrigin(origin) || !token || !SECRET.test(token) ||
-      !hmacSecret || !SECRET.test(hmacSecret) || token === hmacSecret) {
+  if (!canonicalHttpsOrigin(origin) || !validSecret(token) ||
+      !validSecret(hmacSecret) || token === hmacSecret) {
     return { ok: false, status: 404 };
   }
 
   // Origin is an additional constraint, not an authentication credential.
   const supplied = request.headers.get("x-taskflow-diagnostic-token");
-  if (!supplied || !SECRET.test(supplied) ||
+  if (!validSecret(supplied) ||
       !timingSafeEqual(Buffer.from(token, "hex"), Buffer.from(supplied, "hex"))) {
     return { ok: false, status: 403 };
   }
