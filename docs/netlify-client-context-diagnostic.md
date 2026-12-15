@@ -417,3 +417,35 @@ Hosted buffering, legitimate empty chunks, standards-compliant cancellation
 and infrastructure context authenticity remain unverified. No hosted requests,
 credentials, creation, deployment or public lead activation authorized.
 This closure is documentation-only; synchronization is housekeeping.
+
+## Final local regression acceptance — M9.5.6.3.4.6.3 (2026-12-15)
+
+All 18 local acceptance criteria met. Operator evidence: isolated Git archive
+at d3e055ef97dd45ab2dee29c06c5dcea9e449713c, SHA-256
+407202C7B5E2635C6432EF97FB1DE2AC4B374FC9A0968931CAA46AC967AA5853,
+extracted to E:/taskflow-netlify-final-review. Only .env.example present,
+no copied dependencies or build output. Listed backend/diagnostic/harness
+variables cleared; six safety flags false. Node 24.13.0/npm 11.21.1;
+npm ci --ignore-scripts installed 466 packages, audited 467; lockfile
+unchanged, npm audit zero reported vulnerabilities. Existing three ESLint
+peer-range warnings remain. Initial Vitest run had 528 passing assertions
+but failed discovery of the native node:test suite. Correction 4b4d2d0
+excludes only that file in addition to Vitest default exclusions; no runtime
+or dependency changes. Corrected config copied to isolated workspace,
+source/target SHA-256 both
+3841342AB1D39AE4A4DC6C6CE2CCB9013D1A6E27DD281AB7CDF0308DEFFEBE93.
+Retest: 528/528 Vitest tests in 14/14 files (4.57s), 13/13 native tests
+(194.2937ms), total 541, zero failed suites. Typecheck and lint passed.
+Both plan-only modes verified. No hosted execution. Prior isolated production
+build passed without private dotenv files reported, static generation 8/8,
+three dynamic API routes. No rebuild required for test-discovery-only fix.
+Local HTTP smoke checks 12/12 (diagnostic 404, lead APIs 503), selected
+client scan 13 assets/18 patterns with zero matches, port 3100 shutdown
+verified. Operator explicitly confirms all 15 manual frontend checks passed.
+These are local/operator observations, not independent hosted measurements.
+Targeted runtime/dependency diffs empty and working tree clean. PR #7
+independently verified open and draft at dbb9080; spike at 4b4d2d0 before
+closure. Hosted verification preparation is locally complete, not authorization
+to deploy. Provider trust, actual hosted behavior, secret controls, alternate
+ingress and cross-network checks remain outstanding. Next: cleanup and
+rollback planning M9.5.6.3.4.7. No project, hosted credentials or deployment.
