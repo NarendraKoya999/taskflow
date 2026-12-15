@@ -3,7 +3,7 @@ import { readDiagnosticBody } from "@/lib/security/diagnostic-request";
 import { readDiagnosticClientIp } from "@/lib/security/diagnostic-client-ip";
 import { createDiagnosticFingerprint } from "@/lib/security/diagnostic-fingerprint";
 
-export const runtime = "nodejs";
+// Use the default Node.js runtime with Cache Components enabled.
 
 const headers = {
   "Cache-Control": "no-store",
