@@ -1,6 +1,8 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 
+const MAX_LIFETIME_MS = 60 * 60 * 1000;
+const UTC_TIMESTAMP = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$/;
 const SECRET = /^[a-f0-9]{64}$/;
 const validSecret = (value: string | undefined | null): value is string =>
   typeof value === "string" && value.length === 64 && SECRET.test(value);
@@ -16,7 +18,7 @@ const ABSENT_CREDENTIALS = [
 ] as const;
 
 export type DiagnosticAuthorization =
-  | { ok: true; hmacSecret: string }
+  | { ok: true; hmacSecret: string; expiresAt: number }
   | { ok: false; status: 404 | 403 | 405 };
 
 function canonicalHttpsOrigin(value: string | undefined): boolean {
@@ -30,6 +32,16 @@ function canonicalHttpsOrigin(value: string | undefined): boolean {
   }
 }
 
+/** Require a canonical UTC timestamp and at most one hour of remaining validity. */
+function diagnosticExpiry(value: string | undefined): number | null {
+  if (!value || value.length !== 24 || !UTC_TIMESTAMP.test(value)) return null;
+  const expiresAt = Date.parse(value);
+  if (!Number.isFinite(expiresAt) || new Date(expiresAt).toISOString() !== value) return null;
+  const remaining = expiresAt - Date.now();
+  return Number.isFinite(remaining) && remaining > 0 && remaining <= MAX_LIFETIME_MS
+    ? expiresAt : null;
+}
+
 /** Evaluate on every request; never infer authorization from forwarding headers. */
 export function authorizeDiagnostic(request: Request): DiagnosticAuthorization {
   if (process.env.TASKFLOW_DIAGNOSTIC_ENABLED !== "true" ||
@@ -38,6 +50,9 @@ export function authorizeDiagnostic(request: Request): DiagnosticAuthorization {
       ABSENT_CREDENTIALS.some(key => Boolean(process.env[key]))) {
     return { ok: false, status: 404 };
   }
+
+  const expiresAt = diagnosticExpiry(process.env.TASKFLOW_DIAGNOSTIC_EXPIRES_AT);
+  if (expiresAt === null) return { ok: false, status: 404 };
 
   const origin = process.env.TASKFLOW_DIAGNOSTIC_ORIGIN;
   const token = process.env.TASKFLOW_DIAGNOSTIC_AUTH_TOKEN;
@@ -55,5 +70,5 @@ export function authorizeDiagnostic(request: Request): DiagnosticAuthorization {
   }
   if (request.headers.get("origin") !== origin) return { ok: false, status: 403 };
   if (request.method !== "POST") return { ok: false, status: 405 };
-  return { ok: true, hmacSecret };
+  return { ok: true, hmacSecret, expiresAt };
 }
