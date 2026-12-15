@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,17 @@ export function KanbanBoard() {
   const board = useKanban();
   const [formVersion, setFormVersion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const movedTask = useRef<number | null>(null);
+  // Restore focus in the commit that moves the card, before another keypress.
+  useLayoutEffect(() => {
+    const id = movedTask.current;
+    if (id === null) return;
+    movedTask.current = null;
+    document.getElementById("kanban-status-" + id)?.focus();
+  }, [board.tasks]);
   function move(id: number, status: Status) {
+    movedTask.current = id;
     board.move(id, status);
-    // Moving between columns remounts the card. Restore focus after the update.
-    requestAnimationFrame(() => document.getElementById("kanban-status-" + id)?.focus());
   }
   function remove(id: number) {
     board.remove(id);

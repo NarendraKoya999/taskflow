@@ -91,6 +91,7 @@ try {
         await page
           .locator('#kanban-progress[value="43"]')
           .waitFor({ state: "attached" });
+        assert.ok(await task.locator("select").evaluate(el => document.activeElement === el));
         await task.getByRole("button").press("Enter");
         await task.waitFor({ state: "detached" });
         await page.getByText("Reset board", { exact: true }).click();
