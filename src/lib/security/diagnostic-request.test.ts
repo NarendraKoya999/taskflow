@@ -31,7 +31,8 @@ describe("diagnostic request boundaries", () => {
     expect(await readDiagnosticBody(req)).toEqual({ ok: true, challenge });
     expect(req.body?.locked).toBe(false);
   });
-  it.each([{}, { "content-length": "512" }])("rejects 513 streamed bytes despite missing or false length", async headers => {
+  it.each([undefined, "512"] as const)("rejects 513 streamed bytes despite missing or false length", async length => {
+    const headers: Record<string, string> = length === undefined ? {} : { "content-length": length };
     const req = request(chunks(encoder.encode(valid.padEnd(512, " ")), encoder.encode(" ")), headers);
     expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 413 });
     expect(req.body?.locked).toBe(false);
