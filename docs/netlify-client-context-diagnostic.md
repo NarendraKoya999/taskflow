@@ -224,3 +224,30 @@ full regression, typecheck, lint, and a fresh credential-free production build
 and disabled HTTP smoke tests before hosted readiness. The isolated environment
 preflight must also remove TASKFLOW_DIAGNOSTIC_EXPIRES_AT from the process.
 No changes to lead submission gates, production resolver or PR #7.
+
+## Local lifetime hardening acceptance (2026-12-15)
+
+M9.5.6.3.4.5.1: complete for local implementation and acceptance only.
+Reviewed commit fd08bac0dc20144e5a75e6c5774a1596634642be.
+Operator terminal evidence: focused authorization 88/88 and route 46/46,
+full regression 516/516 across 14 files, typecheck, lint and build passed.
+Fresh git archive extracted to E:/taskflow-netlify-lifetime-review; only
+.env.example present before installation, no copied node_modules or .next.
+Listed backend/diagnostic variables including expiration removed from process,
+six safety flags explicitly false. npm ci --ignore-scripts installed 466
+packages and audited 467, reporting zero vulnerabilities. Existing ESLint
+peer-range warnings for import, jsx-a11y and react plugins remain unresolved.
+Isolated regression 516/516 across 14 files in 5.01s; typecheck, lint and
+Next.js 16.5.1 production build passed without a private dotenv file reported.
+Static generation 8/8; diagnostic and lead routes dynamic.
+Operator-reported local production HTTP smoke 12/12: landing/privacy 200,
+eight disabled diagnostic checks 404 and both lead POST checks 503, using
+existing harness. Selected client asset identifier/pattern scan returned no
+matches, including expiration identifier; not an exhaustive secret audit.
+Port 3100 listener absent after shutdown. No active hosted diagnostic tested.
+All 13 local acceptance criteria met. Absolute wall-clock remaining-validity
+limitations documented above still apply. No production trust approval,
+all-scope credential exception or account-specific secret controls established.
+No deployment, project creation, actual hosted credentials or lead activation
+authorized. PR #7 remains open and draft at dbb9080. This closure changes
+only documentation; local synchronization is housekeeping.
