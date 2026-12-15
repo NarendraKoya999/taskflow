@@ -30,7 +30,7 @@ const post = body => ({
 });
 const diagnostic = "/api/internal/client-context-check";
 await check("landing page", "/", 200, {}, "Less chaos");
-await check("privacy page", "/privacy", 200, {}, "Privacy");
+await check("privacy page", "/privacy", 200, {}, "Preview privacy notice");
 await check("disabled diagnostic POST", diagnostic, 404, post({ challenge }), { ok: false });
 await check("disabled diagnostic unauthenticated POST", diagnostic, 404, { method: "POST" }, { ok: false });
 for (const method of ["GET", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]) {
