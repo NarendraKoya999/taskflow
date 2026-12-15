@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     // Recheck after the asynchronous body read; do not use stale authorization.
     const current = authorizeDiagnostic(request);
     if (!current.ok) return reject(current.status);
+    if (current.expiresAt !== authorization.expiresAt) return reject(404);
     if (current.hmacSecret !== authorization.hmacSecret ||
         url.origin !== process.env.TASKFLOW_DIAGNOSTIC_ORIGIN) return reject(403);
 
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     const fingerprint = createDiagnosticFingerprint(identity.ip, input.challenge, current.hmacSecret);
     if (!fingerprint) return reject(503);
 
+    // Do not release a fingerprint if the deadline passed during synchronous work.
+    if (Date.now() >= current.expiresAt) return reject(404);
     return Response.json({ ok: true, family: identity.family, fingerprint }, { headers });
   } catch {
     return reject(503);
