@@ -359,3 +359,22 @@ and node scripts/test-diagnostic-hosted.mjs --plan locally. Synthetic transport
 and mocked HTTPS tests require no external network; execution results pending.
 No dependency/runtime application changes. Streaming robustness review and
 full local regression still required before deployment readiness.
+
+## Local hosted harness acceptance — M9.5.6.3.4.6.1 (2026-12-15)
+
+All 14 local implementation acceptance criteria met. Operator terminal evidence:
+44cd4ea synchronized, both syntax checks passed, both default and explicit
+--plan modes reported no network requests, branch isolation and clean tree
+verified. Initial standalone test run 12/13: synthetic transport omitted
+Content-Encoding rejection, whereas harness correctly expected HTTP 415.
+Test-only correction 3104608 mirrors unsupported encoding rejection and
+asserts exactly 37 active-mode synthetic requests. Retest passed 13/13,
+zero failures, 186.183 ms; syntax and diff --check passed, clean working tree.
+Synthetic concurrency peak four verified by passing test. No actual hosted
+requests or credentials. Existing 516 application tests are historical local
+evidence; full regression remains scheduled for M9.5.6.3.4.6.3. Cross-network,
+alternate ingress, forwarded host/proto and cleanup tests remain outstanding;
+no provider authenticity guarantee follows from synthetic tests. Next review:
+M9.5.6.3.4.6.2 streaming reader robustness, including empty chunks.
+PR #7 independently verified open and draft at dbb9080. No project creation,
+deployment, database changes or public lead activation authorized.
