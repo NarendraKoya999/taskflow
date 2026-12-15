@@ -67,7 +67,7 @@ The lockfile comparison found exactly four new records: @netlify/functions
 7.0.0, @netlify/cache 4.2.3, @netlify/types 4.0.0, @netlify/runtime-utils
 3.1.0; no existing non-root records changed or were removed. All four have
 registry.npmjs.org URLs and SHA-512 integrity metadata. Fresh npm ci and
-registry integrity verification remain pending. Existing ESLint peer range
+registry integrity verification subsequently passed (see final acceptance below). Existing ESLint peer range
 warnings remain an unresolved tooling concern.
 
 ## Endpoint contract
@@ -87,7 +87,7 @@ bytes, NUL and normalized IP. The harness must generate a fresh random
 challenge per comparison group; repeated challenges remain linkable.
 No raw IP or secret may be returned or logged. No database or Siteverify calls.
 
-## Credential-free local acceptance (pending)
+## Credential-free local acceptance procedure (completed)
 
 Use a new directory populated by git archive of the reviewed commit, not
 a copy of the working directory. Do not copy node_modules, .next, .env.local
@@ -107,12 +107,82 @@ Do not copy real secrets into the isolated directory to perform a scan.
 
 ## Decision gate
 
-No deployment authorized. Local acceptance requires the credential-free build,
-fresh installation checks, HTTP smoke results, frontend review, secret exposure
-review and final clean branch verification. A local pass does not prove
+No deployment authorized. The local acceptance requirements were satisfied as
+recorded below; this is not approval to deploy. A local pass does not prove
 Netlify request context availability, IP authenticity, ingress spoof resistance,
 adapter URL reconstruction, hosted concurrency or provider log privacy.
 Before any hosted experiment, verify plan/billing constraints, exact assigned
 origin, fresh temporary secrets, runtime scope and cleanup plan; require explicit
 approval. Stop if trustworthy provider identity is unavailable. Never merge
 diagnostic-only changes into PR #7 or enable public submissions.
+
+
+## Final local acceptance — M9.5.6.3.3.8 (2026-12-15)
+
+Status: COMPLETE for local diagnostic implementation and review only.
+All eight M9.5.6.3.3 subtasks are accepted. Hosted compatibility is not approved
+or established.
+
+Evidence and scope:
+- Reviewed application archive: bbb267dc8ea32925d5e54c5ace478b47aa0e379e.
+  The subsequent d48fdb7a36d0c66c3c67e5bfdd49fa9609c31c7b commit changed only
+  the standalone smoke-test privacy heading assertion. The corrected script
+  was copied into the isolated review directory and its SHA-256 file hash
+  matched the repository copy; the application did not require rebuilding.
+- User terminal evidence: fresh Git archive in E:/taskflow-netlify-compat-review;
+  only .env.example present before install, no copied node_modules or .next;
+  listed backend and diagnostic credentials removed from the process and six
+  activation/test flags explicitly false. No private dotenv file loaded by
+  the build. This does not certify the absence of arbitrary unrelated OS secrets.
+- Node 24.13.0, npm 11.21.1; npm ci --ignore-scripts added 466 packages,
+  audited 467 packages; npm audit reported zero vulnerabilities at verification.
+  All four pinned Netlify package versions and registry integrity values matched.
+  Existing ESLint 10 peer-range warnings from eslint-plugin-import,
+  eslint-plugin-jsx-a11y and eslint-plugin-react remain open; no dependency
+  changes or forced resolution were performed. The registry-check command
+  emitted DEP0190 for shell:true with fixed arguments; avoid this pattern
+  in future tooling.
+- Credential-free regression: 474/474 tests, 14/14 test files, 4.43 seconds;
+  typecheck, lint and Next.js 16.5.1 Turbopack production build passed.
+  Cache Components and Partial Prefetching enabled; static generation 8/8;
+  diagnostic, contact and waitlist routes dynamic.
+- Actual local production HTTP: 12/12 smoke checks passed at 127.0.0.1:3100.
+  Landing and privacy 200; all eight diagnostic checks 404; waitlist and
+  contact POST 503; generic API responses, no-store and absence of CORS
+  permission verified. No enabled diagnostic HTTP success was tested.
+  The initial privacy assertion failed because the expected heading used
+  different capitalization; corrected to Preview privacy notice. A Windows
+  UV_HANDLE_CLOSING assertion accompanied the failed run, cause unestablished;
+  it did not recur during the successful smoke run.
+- User-confirmed manual frontend acceptance: 15/15 checks passed — landing,
+  desktop 1440px, tablet 768px, mobile 375px, board creation/movement/removal/reset,
+  monthly/yearly pricing, FAQ, privacy navigation, disabled waitlist/contact,
+  no Turnstile widget and no unexpected browser console errors. These checks
+  are operator-reported, not independently observed or automated browser evidence.
+- Selected server-only identifiers and credential-pattern scan of .next/static
+  JS/JSON/map/CSS returned no matches. This limited scan is not proof of
+  absence of every possible secret representation or provider-side logging.
+- Local server shutdown verified: process 20120 no longer existed and port
+  3100 had no listener. Original development repository and private files
+  were not copied into or replaced by the isolated review build.
+- User terminal Git evidence at d48fdb7: clean working tree, diff --check
+  clean, only .env.example tracked, local and remote spike synchronized.
+  main cf0fc8afd8e344b60a171c9bfb76f953fba50fea and backend baseline above
+  unchanged. Remote comparison before closure: 22 commits ahead, 0 behind,
+  16 changed files, diagnostic-only scope; PR #7 open and draft at baseline.
+  This closure is documentation-only; local synchronization of the closure
+  commit is a housekeeping step, not a new application build.
+
+Readiness decision: GO for completion of local preparation; NO-GO for
+deployment, activation or production client identity integration without
+separate explicit approval and hosted evidence. Next proposed milestone is
+M9.5.6.3.4 (temporary hosted compatibility deployment preparation/approval).
+Before deployment verify current legacy Free plan terms and cost limits,
+official provider context trust guarantees, exact site origin, function
+environment scope, absence of backend credentials, fresh temporary secrets,
+and rollback/cleanup procedure. No paid upgrades or deployment initiated
+during this review. Hosted runtime availability, ingress spoof resistance,
+adapter URL reconstruction, actual concurrent context isolation, provider
+buffering and log privacy remain unverified. Local mocked SDK tests cannot
+establish those properties. Public submissions remain disabled; do not
+merge the spike into PR #7.
