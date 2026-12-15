@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { readDiagnosticBody } from "./diagnostic-request";
@@ -22,7 +23,7 @@ function chunks(...parts: Uint8Array[]) {
     },
   });
 }
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("diagnostic request boundaries", () => {
   it.each([511, 512])("accepts %i actual bytes across chunks", async size => {
@@ -123,6 +124,106 @@ describe("diagnostic request boundaries", () => {
       pull(controller) { controller.error(new Error("synthetic stream error")); },
     }));
     expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(req.body?.locked).toBe(false);
+  });
+});
+
+
+describe("diagnostic streaming robustness", () => {
+  it.each([0, 1, 512])("rejects empty chunks at byte position %i", async position => {
+    const data = encoder.encode(valid.padEnd(512, " "));
+    const req = request(chunks(...(position ? [data.slice(0, position)] : []),
+      new Uint8Array(0), data.slice(position)));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(req.body?.locked).toBe(false);
+  });
+  it("stops an endless empty-chunk producer without waiting for the deadline", async () => {
+    let pulls = 0;
+    const cancel = vi.fn();
+    const req = request(new ReadableStream<Uint8Array>({
+      pull(controller) { pulls++; controller.enqueue(new Uint8Array(0)); },
+      cancel,
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(pulls).toBeLessThanOrEqual(3);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(req.body?.locked).toBe(false);
+  });
+  it("accepts all 512 bytes fragmented into individual chunks plus EOF", async () => {
+    const data = encoder.encode(valid.padEnd(512, " "));
+    const req = request(chunks(...Array.from(data, byte => new Uint8Array([byte]))));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: true, challenge });
+    expect(req.body?.locked).toBe(false);
+  });
+  it("rejects the 513th one-byte chunk with 413", async () => {
+    const data = encoder.encode(valid.padEnd(513, " "));
+    const req = request(chunks(...Array.from(data, byte => new Uint8Array([byte]))));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 413 });
+    expect(req.body?.locked).toBe(false);
+  });
+  it("rejects non-byte chunks even if supplied by a malformed stream adapter", async () => {
+    const req = request(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue("not bytes" as unknown as Uint8Array); controller.close(); },
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(req.body?.locked).toBe(false);
+  });
+  it("checks monotonic deadline even when timeout callback cannot run", async () => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+    const cancel = vi.fn();
+    const req = request(new ReadableStream<Uint8Array>({
+      pull(controller) { clock.mockReturnValue(2000); controller.enqueue(encoder.encode(valid)); },
+      cancel,
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 408 });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(req.body?.locked).toBe(false);
+  });
+  it("does not await a never-settling cancellation after empty chunk", async () => {
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    const req = request(new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(0)); },
+      cancel,
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(req.body?.locked).toBe(false);
+  });
+  it("absorbs cancellation rejection without leaking its message", async () => {
+    const cancel = vi.fn(() => Promise.reject(new Error("synthetic cancellation error")));
+    const req = request(new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(0)); },
+      cancel,
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: false, status: 400 });
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(req.body?.locked).toBe(false);
+  });
+  it("does not cancel a successfully completed stream and clears the deadline", async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    const req = request(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(encoder.encode(valid)); controller.close(); },
+      cancel,
+    }));
+    expect(await readDiagnosticBody(req)).toEqual({ ok: true, challenge });
+    expect(cancel).not.toHaveBeenCalled();
+    expect(req.body?.locked).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it("removes abort listener and cancels at most once after a timeout", async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const cancel = vi.fn();
+    const req = request(new ReadableStream<Uint8Array>({ cancel }), {}, controller.signal);
+    const remove = vi.spyOn(req.signal, "removeEventListener");
+    const pending = readDiagnosticBody(req);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(await pending).toEqual({ ok: false, status: 408 });
+    controller.abort();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith("abort", expect.any(Function));
+    expect(vi.getTimerCount()).toBe(0);
     expect(req.body?.locked).toBe(false);
   });
 });
