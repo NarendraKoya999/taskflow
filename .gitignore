@@ -179,3 +179,5 @@ Thumbs.db
 # Environment files
 .env*
 !.env.example
+/build/
+/.netlify/

@@ -13,7 +13,7 @@ export function Navbar({ links, action }: { links: readonly NavigationLink[]; ac
         <a href={action.href} className={buttonClasses()}>{action.label}</a>
       </nav>
       <details className="w-full md:hidden">
-        <summary className="min-h-11 cursor-pointer rounded-lg border border-slate-300 px-3 py-2 font-medium">Menu</summary>
+        <summary className="min-h-11 cursor-pointer rounded-lg border border-slate-300 px-3 py-2 font-medium text-slate-900">Menu</summary>
         <nav aria-label="Mobile navigation" className="mt-2 flex flex-col gap-2">
           {links.map(link => <a key={link.href} href={link.href} className="rounded-lg px-3 py-3 text-slate-700 hover:bg-slate-100">{link.label}</a>)}
           <a href={action.href} className={buttonClasses()}>{action.label}</a>

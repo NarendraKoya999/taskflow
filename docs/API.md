@@ -1,7 +1,7 @@
 # TaskFlow — API Contract
 Version 1.0 | Portfolio preview
 
-Public POSTs return 503. The contracts below describe isolated development tests. The chronological notes include superseded checkpoints. See [current acceptance evidence](../supabase/README.md) before repeating any database work.
+The static public upload has no API. The Next server returns 503 unless isolated tests are authorized. The proposed live package uses the same contracts behind the Netlify deployment gate. The chronological notes include superseded checkpoints. See [current acceptance evidence](../supabase/README.md) before repeating any database work.
 
 JSON over HTTPS. Public POST endpoints only. No public listing of subscribers or inquiries.
 

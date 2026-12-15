@@ -1,25 +1,26 @@
-# TaskFlow — High-Level Design
-Version 1.0 | Proposed
+# TaskFlow architecture
 
-## Architecture
+## Published portfolio
+
+The Netlify site is a manual static upload. Visitors can change sample tasks in browser memory. Reloading restores the sample board. Both forms are disabled. No lead records travel from this site to Supabase. The production site is independent of Git pushes. Vercel is disconnected.
+
+## Proposed lead collection release
+
+The public pages stay static. Only an approved live package includes a Netlify function. Native Netlify context supplies the client address, site and deployment context. Next.js route handlers implement both POST paths. No anonymous browser receives database credentials.
+
 ```mermaid
 flowchart TD
-  U[Visitor] -->|HTTPS| N[Next.js on Vercel]
-  N --> P[React presentation]
-  N --> A[Route handlers]
-  A --> V[Validation and abuse controls]
-  V --> S[Server-only data access]
-  S --> D[(Supabase PostgreSQL)]
-  G[GitHub] -->|CI and deployment| N
+  A[Visitor] --> B[Netlify static pages]
+  B --> C[In-memory board]
+  B --> D[Approved forms only]
+  D --> E[Netlify function]
+  E --> F[Turnstile verification]
+  F --> G[Replay and quota checks]
+  G --> H[Supabase lead tables]
 ```
 
-Next.js App Router, React, TypeScript, Tailwind CSS, Motion, Lucide, React Hook Form and Zod. Supabase stores leads; no separate Express service. Vitest, React Testing Library, Playwright and axe for tests. Exact versions to be verified at initialization.
-
-## Actors and boundaries
-Visitors browse and submit forms; developer maintains code; administrator reviews inquiries using authenticated Supabase Dashboard. Product demo uses temporary client state only. No public read/update/delete API.
-
-## Security
-HTTPS, server-side validation, request size limits, persistent rate limiting across serverless instances, honeypot, unique normalized email, generic duplicate response, restrictive database grants and RLS. Secret key server only; privileged credentials bypass RLS, so minimize their use and protect server routes. Do not log personal data. Preview and CI must not write production data.
+The site owner reviews inquiries through the authenticated Supabase dashboard. No public listing, update or deletion routes exist. The privacy contact handles deletion requests after verification. Failure of identity, provider checks, database access or authorization blocks writes.
 
 ## Delivery
-GitHub Flow: feature branch, review PR, lint/typecheck/test/build, preview, merge, production verification. Verify Vercel plan eligibility for a freelance portfolio before public deployment. No paid resources without approval.
+
+A pull request can build and test a static preview without production secrets. No Git push deploys the live backend. The owner selects a reviewed build, tests the target configuration and approves a separate deployment. See [Operations](OPERATIONS.md) for deployment, rollback and incident handling. The free plan is a budget constraint. Netlify usage is shared with other projects.

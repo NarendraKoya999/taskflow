@@ -72,9 +72,9 @@ export function ContactForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?: 
           <FieldError id={"contact-" + field.key + "-error"} message={errors[field.key] ? field.error : undefined}/>
         </div>)}
       </div>
-      <div><label htmlFor="contact-message" className="mb-2 block text-sm font-semibold">Message</label><Textarea id="contact-message" required maxLength={2000} placeholder="Write a synthetic sample message" aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} {...register("message")}/><FieldError id="contact-message-error" message={errors.message && "Enter a message between 10 and 2000 characters."}/></div>
+      <div><label htmlFor="contact-message" className="mb-2 block text-sm font-semibold">Message</label><Textarea id="contact-message" required maxLength={2000} placeholder={mode === "live" ? "Tell us how we can help" : "Write a synthetic sample message"} aria-invalid={!!errors.message} aria-describedby={errors.message ? "contact-message-error" : undefined} {...register("message")}/><FieldError id="contact-message-error" message={errors.message && "Enter a message between 10 and 2000 characters."}/></div>
       <div hidden><label htmlFor="contact-website">Leave this empty</label><input id="contact-website" tabIndex={-1} autoComplete="off" {...register("website")}/></div>
-      <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">preview privacy notice</Link>. Do not include sensitive information.</p>
+      <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">privacy notice</Link>. Do not include sensitive information.</p>
       {hydrated && requiresWidget && <TurnstileWidget siteKey={siteKey} action="contact" onTokenChange={onTokenChange} resetVersion={resetVersion}/>}
       <Button type="submit" disabled={disabled || isSubmitting || (requiresWidget && !token)} className="w-full">{!hydrated && mode !== "disabled" ? "Loading form..." : disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode !== "live" ? "Test contact form" : "Send message"}</Button>
     </fieldset>
