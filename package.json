@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.14",
+    "@netlify/functions": "7.0.0",
     "@supabase/supabase-js": "2.120.0",
     "clsx": "2.1.1",
     "lucide-react": "1.91.0",
