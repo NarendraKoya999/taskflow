@@ -325,3 +325,37 @@ Before deployment, review streaming reader robustness (including empty
 chunks), prepare and locally test the hosted harness, finalize cleanup and
 obtain explicit approval. No new runtime code is included in this plan.
 PR #7 must remain open/draft at dbb9080; no lead activation or database writes.
+
+## Hosted harness implementation — M9.5.6.3.4.6.1
+
+Documentation read-back at 93dcc6e and branch matched blob df1021de9abf49b7dcdbec5e02a0def17d07ffce;
+prior exact-comparison discrepancy cause unknown. Conditional risk acceptance
+and plan present. Standalone scripts/test-diagnostic-hosted.mjs and native
+node:test scripts/test-diagnostic-hosted.test.mjs added on spike only.
+No arguments or --plan performs zero network calls. Future --execute mode
+requires explicit operator approval and TASKFLOW_HOSTED_TEST_APPROVED=true,
+TASKFLOW_HOSTED_TEST_ORIGIN and TASKFLOW_HOSTED_TEST_CONFIRM_ORIGIN matching
+exact canonical https://taskflow-compat[-suffix].netlify.app origin (no
+preview permalinks, paths, userinfo, ports or other hosts). Host pattern is
+not proof of ownership: operator must verify actual assigned site before use.
+Active/expired require TASKFLOW_HOSTED_TEST_TOKEN and canonical UTC
+TASKFLOW_HOSTED_TEST_EXPIRES_AT; disabled mode requires both absent.
+No HMAC key required. Active mode allows <=30 minutes remaining and checks
+before each request and after response; expired mode only within five minutes
+after deadline. Never use these switches until separately authorized.
+Native HTTPS, TLS verification, no automatic redirects/retries, no pooling,
+5s wall deadline, 1 MiB raw response cap, at most four concurrent requests.
+Per-run ceilings disabled 12, active 40, expired 3; no persistent aggregate
+counter. Track overall 113-request plan and resource thresholds separately.
+Lead checks use intentionally invalid empty JSON, not valid lead submissions.
+Report fixed labels/status/booleans, never raw network responses, exception
+messages, credentials or fingerprints. On mismatch stop; already-started
+requests may settle within their deadline. Same-network comparisons and
+concurrency only: cross-network synchronized comparisons, alternate ingress
+checks, forwarded host/proto probes and shutdown verification remain planned
+operator-controlled tests, not implemented by this runner. No hosted execution.
+Run node --check on both scripts, node --test scripts/test-diagnostic-hosted.test.mjs
+and node scripts/test-diagnostic-hosted.mjs --plan locally. Synthetic transport
+and mocked HTTPS tests require no external network; execution results pending.
+No dependency/runtime application changes. Streaming robustness review and
+full local regression still required before deployment readiness.
