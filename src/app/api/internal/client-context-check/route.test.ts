@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@netlify/functions", () => ({ getContext: vi.fn() }));
@@ -96,5 +97,116 @@ describe("diagnostic route integration", () => {
       expect(response.headers.has("access-control-allow-origin")).toBe(false);
     }
     expect(sdk).not.toHaveBeenCalled();
+  });
+});
+
+describe("adversarial diagnostic requests", () => {
+  it.each(["x-forwarded-for", "x-real-ip", "x-nf-client-connection-ip",
+    "cf-connecting-ip", "forwarded", "x-forwarded-host", "x-forwarded-proto"])(
+    "ignores caller header %s", async header => {
+      const request = req();
+      request.headers.set(header, "192.0.2.99");
+      const response = await POST(request);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        ok: true, family: 4, fingerprint: createDiagnosticFingerprint(ip, challenge, secret),
+      });
+    });
+  it("ignores combined and duplicate forwarding headers", async () => {
+    const request = req();
+    for (const header of ["x-forwarded-for", "x-real-ip", "x-nf-client-connection-ip",
+      "cf-connecting-ip", "forwarded"]) {
+      request.headers.append(header, "192.0.2.99");
+      request.headers.append(header, "192.0.2.98");
+    }
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      ok: true, family: 4, fingerprint: createDiagnosticFingerprint(ip, challenge, secret),
+    });
+  });
+  it("does not fall back to spoofed headers when context is absent", async () => {
+    sdk.mockImplementation(() => { throw new Error("synthetic unavailable context"); });
+    const request = req();
+    request.headers.set("x-nf-client-connection-ip", ip);
+    request.headers.set("x-forwarded-for", ip);
+    const response = await POST(request);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ ok: false });
+  });
+  it.each(["missing-token", "duplicate-token", "missing-origin", "duplicate-origin", "wrong-origin"])(
+    "rejects %s before body or context", async scenario => {
+      const request = req();
+      if (scenario === "missing-token") request.headers.delete("x-taskflow-diagnostic-token");
+      if (scenario === "duplicate-token") request.headers.append("x-taskflow-diagnostic-token", token);
+      if (scenario === "missing-origin") request.headers.delete("origin");
+      if (scenario === "duplicate-origin") request.headers.append("origin", origin);
+      if (scenario === "wrong-origin") request.headers.set("origin", "https://other.example.invalid");
+      const response = await POST(request);
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.json()).toEqual({ ok: false });
+      expect(request.bodyUsed).toBe(false);
+      expect(sdk).not.toHaveBeenCalled();
+    });
+  it.each([path + "?ip=192.0.2.99", path + "/extra", path + "#fragment"])(
+    "rejects unintended URL %s", async suffix => {
+      expect((await POST(req(undefined, token, origin + suffix))).status).toBe(403);
+      expect(sdk).not.toHaveBeenCalled();
+    });
+  it.each([
+    ["TASKFLOW_DIAGNOSTIC_ENABLED", "false", 404],
+    ["TASKFLOW_DIAGNOSTIC_AUTH_TOKEN", "ef".repeat(32), 403],
+    ["TASKFLOW_DIAGNOSTIC_HMAC_SECRET", "ef".repeat(32), 403],
+    ["TASKFLOW_DIAGNOSTIC_ORIGIN", "https://other.example.invalid", 403],
+    ["LEAD_SUBMISSIONS_ENABLED", "true", 404],
+    ["SUPABASE_SECRET_KEY", "synthetic-provider-key", 404],
+  ] as const)("rejects configuration change during body read: %s", async (key, value, status) => {
+    let streamController!: ReadableStreamDefaultController<Uint8Array>;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) { streamController = controller; },
+    });
+    const init: RequestInit & { duplex: "half" } = {
+      method: "POST", body: stream, duplex: "half",
+      headers: { origin, "content-type": "application/json", "x-taskflow-diagnostic-token": token },
+    };
+    const pending = POST(new Request(origin + path, init));
+    vi.stubEnv(key, value);
+    streamController.enqueue(new TextEncoder().encode(JSON.stringify({ challenge })));
+    streamController.close();
+    const response = await pending;
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ ok: false });
+    expect(sdk).not.toHaveBeenCalled();
+  });
+  it("keeps synthetic concurrent contexts separate across asynchronous body reads", async () => {
+    const storage = new AsyncLocalStorage<string>();
+    sdk.mockImplementation(() => ({ ip: storage.getStore() }) as ReturnType<typeof getContext>);
+    const addresses = ["192.0.2.1", "192.0.2.2", "2001:db8::1", "2001:db8::2"];
+    const responses = await Promise.all(addresses.map(address => storage.run(address, async () => {
+      const response = await POST(req());
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      return response.json();
+    })));
+    expect(responses).toEqual(addresses.map(address => ({
+      ok: true, family: address.includes(":") ? 6 : 4,
+      fingerprint: createDiagnosticFingerprint(address, challenge, secret),
+    })));
+    expect(new Set(responses.map(result => result.fingerprint)).size).toBe(addresses.length);
+  });
+  it("does not disclose exceptions or credentials through response or application console", async () => {
+    const spies = ["log", "warn", "error", "info", "debug"].map(name =>
+      vi.spyOn(console, name as "log" | "warn" | "error" | "info" | "debug").mockImplementation(() => {}));
+    try {
+      sdk.mockImplementation(() => { throw new Error(ip + token + secret); });
+      const response = await POST(req());
+      expect(response.status).toBe(503);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(await response.text()).toBe('{"ok":false}');
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally { for (const spy of spies) spy.mockRestore(); }
   });
 });
