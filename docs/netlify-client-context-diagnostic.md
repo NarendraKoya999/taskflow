@@ -398,3 +398,22 @@ reader test cases (expected 60 reader tests, 528 application tests total),
 including fragmented limits, nonprogress, monotonic clock, cancellation and
 cleanup. Local execution pending. No lead routes or dependency changes.
 No hosted requests, credentials, projects or deployment authorized.
+
+## Local streaming robustness acceptance — M9.5.6.3.4.6.2 (2026-12-15)
+
+All 13 local acceptance criteria met at reviewed commit 7af005d.
+Operator terminal evidence: typecheck and lint passed; diagnostic reader
+60/60 (including all 12 new robustness cases), diagnostic route 46/46,
+authorization 88/88; total focused tests 194/194, zero failures. Reader
+suite duration 478ms, route suite 453ms, authorization suite 440ms.
+The tests confirm fragmented byte boundaries, empty/non-byte rejection,
+monotonic deadline, stalled-read cancellation and cleanup. Git diff --check
+passed, targeted application/dependency diff empty, working tree clean.
+Main cf0fc8a and backend dbb9080 unchanged. PR #7 independently verified
+open and draft at dbb9080. Full fresh regression of expected 528 application
+and 13 standalone harness tests, isolated production build and disabled-state
+HTTP smoke checks remain pending under M9.5.6.3.4.6.3.
+Hosted buffering, legitimate empty chunks, standards-compliant cancellation
+and infrastructure context authenticity remain unverified. No hosted requests,
+credentials, creation, deployment or public lead activation authorized.
+This closure is documentation-only; synchronization is housekeeping.
