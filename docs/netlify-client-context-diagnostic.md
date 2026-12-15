@@ -449,3 +449,51 @@ closure. Hosted verification preparation is locally complete, not authorization
 to deploy. Provider trust, actual hosted behavior, secret controls, alternate
 ingress and cross-network checks remain outstanding. Next: cleanup and
 rollback planning M9.5.6.3.4.7. No project, hosted credentials or deployment.
+
+## Cleanup and rollback strategy — M9.5.6.3.4.7 (2026-12-15)
+
+Planning only. Before creation record the four existing projects and account
+usage; once separately authorized creation occurs record exact temporary
+project ID, team, assigned origin, linked repo/branch, deploy IDs, permalinks
+and documented direct ingress paths. Never identify a deletion target by
+name alone. Protect existing projects, shared GitHub app authorization,
+repository/branches/PR #7, Supabase, Vercel, local DB volumes and review archives.
+
+On any unexpected lead success, credential exposure, identity mismatch,
+provider context failure, deadline, cost or resource threshold: stop tests,
+disable the exact temporary project, stop builds and cancel queued/in-progress
+deploys. For an ordinary non-security regression only, separately approved
+rollback to a verified credential-free deploy is optional; do not restore an
+enabled deploy. Locking publication alone still allows builds. Stopping builds
+does not remove existing deploys or prevent manual uploads. Disable first for
+security failures; do not redeploy merely to remove credentials.
+
+Remove only project-specific disposable variables (all contexts), keep safety
+flags false, remove any experiment hooks and prevent further deploys. Preserve
+sanitized results, versions, IDs and usage before deletion; no raw logs,
+tokens, fingerprints or IPs. Obtain explicit approval for permanent deletion
+of exact temporary project; do not delete team/account or other projects.
+Confirm deletion controls in actual UI; no deletion attempted in planning.
+Verify dashboard absence and bounded credential-free probes of recorded
+primary/permalink/alternate/direct URLs, no redirects followed. An application
+404 alone or transient network failure is not proof of removal. Unexpected
+reachable application or ambiguous responses block closure; escalate to
+provider support, never transmit old secrets to a possibly reassigned host.
+Do not rely on automatic retention or on removal of dashboard variables:
+functions use deployment-time values; latest published deploy cannot be
+deleted individually. Removal is not proof of provider backup/log erasure.
+
+Clear temporary harness process variables and remove only explicitly identified
+disposable hosted credential files if created. Do not delete existing local
+.env files or archives; filesystem deletion is not guaranteed secure erasure.
+Check four original projects remain present and existing site availability,
+Legacy Free/no paid changes, usage delta and no queued experiment builds.
+Usage may lag; deletion does not refund consumed build minutes. Recheck
+PR #7 open/draft at dbb9080 and preserve spike as evidence. Revoke only
+experiment-specific access if needed, never uninstall shared GitHub app.
+No hosted actions authorized by this plan. Cleanup execution and actual
+provider controls remain unverified. Official references checked:
+https://docs.netlify.com/manage/projects/disable-project/
+https://docs.netlify.com/build/configure-builds/stop-or-activate-builds/
+https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/
+https://docs.netlify.com/build/functions/environment-variables/
