@@ -12,7 +12,10 @@ function context(value: unknown): ReturnType<typeof getContext> {
   return value as ReturnType<typeof getContext>;
 }
 
-beforeEach(() => sdk.mockReset());
+beforeEach(() => {
+  // Do not return the mock: Vitest treats returned functions as hook cleanup.
+  sdk.mockReset();
+});
 
 describe("diagnostic client IP extraction", () => {
   it.each([
