@@ -1,6 +1,8 @@
 import test from "node:test";
+import https from "node:https";
+import { EventEmitter } from "node:events";
 import assert from "node:assert/strict";
-import { approvedOrigin, config, createHarness, main } from "./test-diagnostic-hosted.mjs";
+import { approvedOrigin, config, createHarness, main, transport } from "./test-diagnostic-hosted.mjs";
 
 const origin = "https://taskflow-compat.netlify.app";
 const now = Date.parse("2026-12-15T12:00:00.000Z");
@@ -108,4 +110,58 @@ test("provider error is sanitized",async()=>{
   const h=createHarness(config(env,"disabled",now),async()=>{throw Error(token);},e=>events.push(e));
   await assert.rejects(()=>h.run(),/Hosted verification stopped/);
   assert.equal(JSON.stringify(events).includes(token),false);
+});
+
+test("transport never follows redirects and validates TLS",async t=>{
+  let calls=0;
+  t.mock.method(https,"request",(url,opts,callback)=>{
+    calls++;
+    assert.equal(url.origin,origin);
+    assert.equal(opts.rejectUnauthorized,true);
+    assert.equal(opts.agent,false);
+    const req=new EventEmitter();
+    req.destroy=()=>{};
+    req.end=()=>{
+      const res=new EventEmitter();
+      res.statusCode=302;res.headers={location:"https://example.invalid"};
+      callback(res);res.emit("end");
+    };
+    return req;
+  });
+  assert.equal((await transport(new URL(origin),{method:"GET",headers:{}})).status,302);
+  assert.equal(calls,1);
+});
+test("transport times out and destroys a stalled request",async t=>{
+  let destroyed=0,calls=0;
+  t.mock.method(https,"request",()=>{
+    calls++;const req=new EventEmitter();
+    req.destroy=()=>{destroyed++;};req.end=()=>{};
+    return req;
+  });
+  await assert.rejects(()=>transport(new URL(origin),{method:"GET",headers:{}},10));
+  assert.equal(destroyed,1);assert.equal(calls,1);
+});
+test("transport rejects oversized responses",async t=>{
+  let destroyed=0;
+  t.mock.method(https,"request",(_url,_opts,callback)=>{
+    const req=new EventEmitter();
+    req.destroy=()=>{destroyed++;};
+    req.end=()=>{
+      const res=new EventEmitter();
+      res.destroy=()=>{};
+      callback(res);
+      res.emit("data",Buffer.alloc(1024*1024+1));
+    };
+    return req;
+  });
+  await assert.rejects(()=>transport(new URL(origin),{method:"GET",headers:{}}));
+  assert.equal(destroyed,1);
+});
+test("active response arriving after deadline is not accepted",async()=>{
+  let time=now,calls=0;
+  const h=createHarness(config(activeEnv,"active",now),async()=>{
+    calls++;time=now+1800000;return disabled;
+  },()=>{},()=>time);
+  await assert.rejects(()=>h.run());
+  assert.equal(calls,1);
 });
