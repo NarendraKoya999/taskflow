@@ -35,7 +35,7 @@ UUID primary keys default gen_random_uuid(); timestamps default now() except con
 
 ## Request flow
 
-Check deployment context and origin, request size and JSON, schema and honeypot, client identity, then provider hostname, action and token age. Redeem the fingerprint exactly once before consuming the per-client and global quotas and inserting the lead. Duplicate waitlist emails have the same response as new signups. Never automatically retry ambiguous writes. Body, provider and database budgets are 2, 3 and 6 seconds. The browser stops at 13 seconds.
+Check deployment context and origin, request size and JSON, schema and honeypot, client identity, then provider hostname, action and token age. Redeem the fingerprint exactly once before consuming the per-client and global quotas and inserting the lead. Duplicate waitlist emails have the same response as new signups. Never automatically retry ambiguous writes. Body, provider and database budgets are 2, 10 and 6 seconds. The browser allows another 3 seconds for network overhead and stops at 21 seconds.
 
 ## Design tokens
 Primary #6366F1, accent #14B8A6, dark #0F172A, light #F8FAFC, text #1E293B, muted #64748B, success #16A34A, error #DC2626, warning #D97706. Geist Sans/Mono proposed. Verify accessible contrast before release. Breakpoints 640, 768, 1024, 1280px. Interactive Kanban demo with local tasks, move/add controls, progress; no real task persistence. Illustrative Free/Pro/Team plans at $0/$12/$24 per user/month, annual 20% discount, no payments.

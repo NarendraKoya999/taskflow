@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 // Offline only. Intercept every browser request and replace all provider fetches.
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
@@ -29,6 +30,10 @@ const ctx = {
 };
 const responses = [];
 let unavailable = false;
+let verificationDelay = 0;
+let insertDelay = 0;
+let checks = 0;
+let databaseRequests = 0;
 const rpc = {
   taskflow_redeem_turnstile_token: ["p_token_hash"],
   taskflow_take_submission_slot: ["p_endpoint"],
@@ -42,6 +47,8 @@ globalThis.fetch = async (url, options) => {
   const req = new Request(url, options);
   const target = new URL(req.url);
   if (target.hostname === "challenges.cloudflare.com") {
+    checks++;
+    await delay(verificationDelay, undefined, { signal: req.signal });
     const token = (await req.formData()).get("response");
     return Response.json({
       success: true,
@@ -52,6 +59,7 @@ globalThis.fetch = async (url, options) => {
     });
   }
   assert.equal(target.origin, process.env.SUPABASE_URL);
+  databaseRequests++;
   const args = await req.json(),
     name = target.pathname.split("/").pop();
   if (unavailable)
@@ -67,6 +75,7 @@ globalThis.fetch = async (url, options) => {
     );
     return Response.json(res.rows[0].result);
   }
+  await delay(insertDelay, undefined, { signal: req.signal });
   try {
     await db.query(
       "insert into public." +
@@ -90,7 +99,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ serviceWorkers: "block" });
-  page.setDefaultTimeout(6500);
+  page.setDefaultTimeout(23000);
   await page.route("**/*", async (route) => {
     const r = route.request(),
       u = new URL(r.url());
@@ -128,11 +137,13 @@ try {
   await submit("waitlist");
   await status("Consent is required.");
   assert.equal(responses.length, 0);
+  verificationDelay = 6300;
   for (const email of ["Sample@example.invalid", "sample@example.invalid"]) {
     await page.locator("#waitlist-email").fill(email);
     await page.locator("#waitlist input[type=checkbox]").check();
     await submit("waitlist");
     await status("Your request has been received.");
+    verificationDelay = 0;
   }
   for (const [field, value] of Object.entries({
     name: "Demo User",
@@ -141,15 +152,27 @@ try {
     message: "Synthetic browser test",
   }))
     await page.locator("#contact-" + field).fill(value);
+  // A stalled provider must stop before the first database operation.
+  const before = databaseRequests;
+  verificationDelay = 12000;
+  await submit("contact");
+  await status("Submissions are temporarily unavailable. Please try again later.");
+  assert.equal(databaseRequests, before);
+  assert.deepEqual(responses, [200, 200, 503]);
+  verificationDelay = 0;
   unavailable = true;
   await submit("contact");
   await status(
     "Submissions are temporarily unavailable. Please try again later.",
   );
   unavailable = false;
+  // This successful request outlasts the former 13-second browser timeout.
+  verificationDelay = 8500;
+  insertDelay = 5000;
   await submit("contact");
   await status("Your inquiry has been submitted.");
-  assert.deepEqual(responses, [200, 200, 503, 201]);
+  assert.deepEqual(responses, [200, 200, 503, 503, 201]);
+  assert.equal(checks, 5, "One verification per attempt without retries");
   await db.exec("reset role");
   for (const table in tables)
     assert.deepEqual(

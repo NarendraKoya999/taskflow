@@ -1,9 +1,9 @@
+import { BODY_TIMEOUT_MS } from "../lead-timeouts";
 import "server-only";
 import { deploymentAddress } from "./netlify-access";
 import { isolatedLeadTestAllowed } from "./test-access";
 
 const MAX_BODY_BYTES = 16 * 1024;
-const BODY_TIMEOUT_MS = 2000;
 
 export function leadResponse(status: number, message: string, headers?: Record<string, string>) {
   return Response.json({ success: status >= 200 && status < 300, message }, {
