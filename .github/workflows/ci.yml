@@ -28,6 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run test:database
+      - run: node scripts/test-backup.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run package:preview

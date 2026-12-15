@@ -22,3 +22,22 @@ Stop intake first. Republish the previous static deploy and disable the function
 ## Recovery
 
 Before allowing public writes, confirm backup availability for this Supabase plan. Arrange encrypted access-controlled backups with the approved retention window. Keep secrets and exports outside GitHub. Restore only into an empty isolated environment. Verify migrations, grants, RLS, lead counts, deduplication and scheduled cleanup. Disable outbound integrations during recovery. Apply intervening deletions and expiry before reconnecting. Record actual recovery time and backup age, discard test copies securely and obtain approval before any production replacement. If a reliable recovery route is unavailable at zero cost, keep the static preview.
+
+## Encrypted lead backup and recovery rehearsal
+
+This optional manual workflow covers only the waitlist and contact tables. It does not copy Auth, Storage, roles, scheduled jobs, rate counters or token history. Preserve the matching reviewed schema and application revision separately. The maximum uncompressed snapshot is 32 MiB. Stop and review the design before exceeding it.
+
+1. On a trusted encrypted workstation use Bash, Node 24, npm ci and PostgreSQL psql. Work from the repository root. Run node scripts/test-backup.mjs with synthetic records first. Never use a public runner for real data.
+2. Before connecting, have an operator verify the exact project and configure a private PostgreSQL service named taskflow_backup with sslmode=verify-full, trusted CA, and access to read all rows of just these two tables. Use a protected password file outside this repository. Browser roles and the insert-only application access are insufficient. Confirm independent counts to detect partial visibility. Do not weaken row security.
+3. Choose a long unique random passphrase in a password manager, held separately from the archive. Loss of the passphrase means loss of recovery. Use a private directory outside the project and a new filename each time. The following example assumes the directory exists.
+
+```bash
+export PGSERVICE=taskflow_backup
+archive="$HOME/Private/taskflow-$(date -u +%Y%m%dT%H%M%SZ).tfenc"
+bash scripts/backup.sh save "$archive"
+bash scripts/backup.sh check "$archive"
+```
+
+4. The tool encrypts in memory with AES-256-GCM and scrypt, tests a disposable restore before saving, and refuses to overwrite files. Compare restored counts with the source at the snapshot time. Keep the prior verified copy until the new one passes. Copy only ciphertext to an approved independent private location and run check on that copy too. On failure quarantine any partial file and investigate. Never share credentials, archives or personal records in chat, GitHub or logs.
+5. For a rehearsal after deletions, supply a protected file of verified addresses, one per line, as the final argument to check. Prepare it on encrypted storage from an approved deletion record, then remove the temporary list under the agreed policy. Without that file no individual deletion requests are replayed. The check applies 30-day expiry in memory and reports counts only. It never writes to hosted tables.
+6. Agree on backup expiry, deletion tracking, storage, owner and frequency before collecting leads. A daily copy could lose up to a day of submissions if successful. No schedule is installed. Rehearse a hosted restore separately in an approved empty environment before launch. Reconcile all deletions and expired data before making any restored service available. This tool deliberately has no production restore command.
