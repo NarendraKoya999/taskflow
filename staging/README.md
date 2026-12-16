@@ -7,7 +7,7 @@ This folder preserves the fictional contact and waitlist tests at https://taskfl
 From the repository root with Node 24, run these separately.
 
 - `node --test staging/test.mjs` exercises both Netlify relays offline with mocked upstream responses. It checks the rate limit configuration. Actual enforcement requires a hosted test.
-- `node scripts/monitor.mjs` makes three public GET requests and fails if either preview form is enabled or if the home, privacy or missing-page responses change unexpectedly. It is manual and sends no alerts.
+- `node scripts/monitor.mjs` makes three public GET requests and fails if either preview form is enabled or if the home, privacy or missing-page responses change unexpectedly. The GitHub Actions workflow in .github/workflows/monitor.yml schedules this at 04:23 UTC (09:53 India time) daily once on the default branch with Actions enabled. Check the Actions tab for failures and enable workflow failure notifications in GitHub. The script itself sends no messages.
 
 ## Deployment boundaries
 

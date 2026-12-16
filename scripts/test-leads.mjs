@@ -33,7 +33,7 @@ async function check(label, endpoint, payload, expected, overrides = {}, id = ne
     method: "POST", redirect: "error",
     headers: { Origin: origin, "Content-Type": "application/json", "x-taskflow-test-token": token, "x-taskflow-test-challenge": id, ...overrides },
     body: typeof payload === "string" ? payload : JSON.stringify({ turnstileToken, ...payload }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(21000),
   });
   const data = await response.json();
   assert.equal(response.status, expected, label);

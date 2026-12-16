@@ -76,6 +76,6 @@ export function WaitlistForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?:
       <Button type="submit" disabled={disabled || isSubmitting || (requiresWidget && !token)} className="w-full">{!hydrated && mode !== "disabled" ? "Loading form..." : disabled ? "Coming soon" : isSubmitting ? "Submitting..." : mode !== "live" ? "Test waitlist form" : "Join waitlist"}</Button>
     </fieldset>
     <FormFeedback result={result}/>
-    <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">preview privacy notice</Link>.</p>
+    <p className="text-sm text-slate-600">Read the <Link href="/privacy" className="font-medium text-indigo-700 underline">privacy notice</Link>.</p>
   </form>;
 }

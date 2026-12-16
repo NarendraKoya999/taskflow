@@ -1,3 +1,4 @@
+import { TURNSTILE_TIMEOUT_MS } from "../lead-timeouts";
 import "server-only";
 import { isolatedLeadTestAllowed } from "./test-access";
 
@@ -66,7 +67,7 @@ export async function verifyTurnstile(
   }
 
   try {
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(3000)]);
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(TURNSTILE_TIMEOUT_MS)]);
     signal.throwIfAborted();
     const response = await fetch(SITEVERIFY, {
       method: "POST",

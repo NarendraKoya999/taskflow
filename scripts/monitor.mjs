@@ -1,22 +1,34 @@
-// Manual public preview check. No credentials, writes, or form submissions.
-import assert from 'node:assert/strict';
-const site = 'https://taskflow-by-narendra.netlify.app';
-for (const [path, expected, marker] of [
-  ['/', 200, 'id="kanban-title"'],
-  ['/privacy/', 200, 'Preview privacy notice'],
-  ['/monitor-missing/', 404, 'Page not found'],
+// Public GETs only. Never send form data or production credentials.
+import assert from "node:assert/strict";
+const base = "https://taskflow-by-narendra.netlify.app";
+const live = process.argv.includes("--expect-live");
+for (const [path, status, marker] of [
+  ["/", 200, "TaskFlow"],
+  ["/privacy/", 200, "privacy"],
+  ["/monitor-missing/", 404, "Page not found"],
 ]) {
-  const response = await fetch(site + path, {redirect:'error',signal:AbortSignal.timeout(30000)});
-  assert.equal(response.status, expected, path);
-  const html = await response.text();
-  assert.ok(html.includes(marker), path);
-  if (path === '/') {
-    const forms = [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)];
-    for (const name of ['waitlist','contact']) {
-      const matches = forms.filter(([,attrs]) => attrs.includes('action="/api/'+name+'"'));
-      assert.equal(matches.length,1,name);
-      assert.match(matches[0][2], /<fieldset\b[^>]*\sdisabled(?:\s|=|>)/i, name+' must remain disabled');
+  const result = await fetch(base + path, {
+    signal: AbortSignal.timeout(30000),
+    redirect: "error",
+  });
+  assert.equal(result.status, status, path);
+  const body = await result.text();
+  assert.ok(body.includes(marker), path);
+  if (path === "/") {
+    assert.ok(body.includes('id="kanban-title"'));
+    for (const endpoint of ["waitlist", "contact"]) {
+      const form = body
+        .split("<form ")
+        .find((s) =>
+          s.split(">")[0].includes('action="/api/' + endpoint + '"'),
+        );
+      assert.ok(form, "Missing " + endpoint);
+      assert.equal(
+        /<fieldset[^>]* disabled/.test(form.split("</form>")[0]),
+        !live,
+        "Unexpected " + endpoint + " state",
+      );
     }
   }
-  console.log(path,expected,'passed');
+  console.log(path, status, "passed");
 }

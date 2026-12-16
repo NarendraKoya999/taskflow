@@ -1,5 +1,6 @@
 "use client";
 
+import { liveForms } from "@/lib/release/site";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,7 @@ export function Pricing() {
         <p className="mt-6"><span className="text-4xl font-bold tracking-tight text-slate-900">${(annual ? plan.monthly * 0.8 : plan.monthly).toLocaleString("en-US", { maximumFractionDigits: 2 })}</span><span className="text-sm text-slate-600"> / user / month</span></p>
         <p className="mt-1 text-xs text-slate-600">{annual ? "Illustrative annual billing" : "Illustrative monthly billing"}</p>
         <ul className="my-6 flex-1 space-y-3">{plan.features.map(feature => <li key={feature} className="flex gap-2 text-sm text-slate-700"><span aria-hidden="true" className="font-bold text-teal-700">✓</span>{feature}</li>)}</ul>
-        <a href="#waitlist" className={buttonClasses(plan.name === "Pro" ? "primary" : "secondary")}>View waitlist preview</a>
+        <a href="#waitlist" className={buttonClasses(plan.name === "Pro" ? "primary" : "secondary")}>{liveForms ? "Join waitlist" : "View waitlist preview"}</a>
       </Card>)}
     </div>
     <p className="mt-5 text-center text-sm text-slate-600">Example pricing in USD only. No subscriptions, payments or product enrollment are available.</p>
