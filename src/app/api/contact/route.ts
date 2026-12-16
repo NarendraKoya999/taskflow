@@ -1,3 +1,4 @@
+import { DATABASE_TIMEOUT_MS } from "@/lib/lead-timeouts";
 import { contactRequestSchema } from "@/lib/validation/leads";
 import { leadResponse, readLeadRequest } from "@/lib/security/lead-request";
 import { takeClientSubmissionSlot, takeSubmissionSlot } from "@/lib/security/submission-limit";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     request.signal.throwIfAborted();
     const fingerprint = resolveVerifiedTurnstileFingerprint(request, parsed.data.turnstileToken);
     if (!fingerprint) return leadResponse(503, "Submissions are temporarily unavailable.");
-    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6000)]);
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(DATABASE_TIMEOUT_MS)]);
     const client = createSupabaseServerClient();
     const redemption = await redeemTurnstileFingerprint(client, fingerprint, signal);
     if (redemption) return redemption;

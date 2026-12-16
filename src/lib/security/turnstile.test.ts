@@ -86,12 +86,18 @@ describe("verifyTurnstile", () => {
     expect(await verifyTurnstile(new Request("https://taskflow.example", { signal: controller.signal }), "opaque-token", "waitlist")).toBe("unavailable");
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it("enforces a three-second deadline", async () => {
+  it("enforces a ten-second deadline without retrying", async () => {
+    const clock = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(clock.signal);
     fetchMock.mockImplementationOnce(async (_url, init) => new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
     }));
-    expect(await verifyTurnstile(request(), "opaque-token", "waitlist")).toBe("unavailable");
-  }, 6000);
+    const pending = verifyTurnstile(request(), "opaque-token", "waitlist");
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    clock.abort();
+    expect(await pending).toBe("unavailable");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
   it("rejects dummy credentials outside test mode", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", dummyKey);
     expect(await verifyTurnstile(request(), dummyToken, "waitlist")).toBe("unavailable");

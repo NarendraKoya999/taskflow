@@ -46,3 +46,46 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Follow the device theme without cookies or local storage. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #101627;
+    --foreground: #e4eaf7;
+    --color-slate-50: #161f33;
+    --color-slate-100: #23304a;
+    --color-slate-200: #414f69;
+    --color-slate-300: #75849e;
+    --color-slate-400: #92a2bb;
+    --color-slate-500: #b4c0d4;
+    --color-slate-600: #c0cbde;
+    --color-slate-700: #dbe4f2;
+    --color-slate-900: #f6f8ff;
+    --color-indigo-50: #1c2046;
+    --color-indigo-100: #30356b;
+    --color-indigo-700: #c1c7ff;
+    --color-red-50: #422433;
+    --color-red-100: #502337;
+    --color-red-700: #ffb0bb;
+    --color-red-800: #ffd2d9;
+    --color-green-100: #103e36;
+    --color-green-800: #93f1c4;
+    --color-teal-700: #78ead9;
+    --color-teal-800: #a0f5e7;
+  }
+  body { color: #e4eaf7; background: #101627; }
+  .bg-white { background-color: #121b2c; }
+  .to-white { --tw-gradient-to: #121b2c; }
+  .text-indigo-800 { color: #e2e4ff; }
+  :focus-visible { outline-color: #bdc4ff; }
+}
+
+/* Keep text legible after a system theme change, including in WebKit. */
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :where(main, header, section, footer, h1, h2, h3, h4, label, legend, summary, p) {
+      color: #e4eaf7;
+    }
+  }
+}

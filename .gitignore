@@ -179,3 +179,8 @@ Thumbs.db
 # Environment files
 .env*
 !.env.example
+/build/
+/.netlify/
+
+# Encrypted lead archives
+*.tfenc

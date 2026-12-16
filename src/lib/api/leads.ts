@@ -1,3 +1,4 @@
+import { SUBMISSION_TIMEOUT_MS } from "../lead-timeouts";
 export type LeadResult = { success: boolean; message: string };
 export type LeadMode = "disabled" | "local-test" | "widget-test" | "live";
 
@@ -8,7 +9,7 @@ export async function submitLead(endpoint: "waitlist" | "contact", payload: unkn
   if (mode === "widget-test") return { success: true, message: "Local widget test completed. No lead information was transmitted or stored." };
   if (mode !== "live") return { success: false, message: "Submissions are temporarily unavailable." };
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 13000);
+  const timeout = setTimeout(() => controller.abort(), SUBMISSION_TIMEOUT_MS);
   try {
     const response = await fetch("/api/" + endpoint, {
       method: "POST",
