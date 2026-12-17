@@ -14,6 +14,7 @@
     "test:database": "node scripts/test-database.mjs",
     "test:preview": "node scripts/check-preview.mjs",
     "test:export": "node scripts/test-export.mjs",
+    "test:staging-worker": "node submission/build.mjs --staging && node submission/stage-page.mjs https://taskflow-submit-staging.fixture.workers.dev && node submission/stage-test.mjs --staging",
     "test:worker": "node submission/build.mjs && node submission/test.mjs && node scripts/package-site.mjs --worker-fixture && node submission/browser.mjs",
     "test:forms": "node scripts/package-site.mjs --fixture && node scripts/test-forms.mjs"
   },

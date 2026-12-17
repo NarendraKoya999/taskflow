@@ -1,3 +1,4 @@
+import { relayAllowed, allowed } from "./production.mjs";
 import { origin, endpoint, keyOK, reply, sign, readBody } from "./boundary.mjs";
 import { normalizeClientIp } from "../src/lib/security/client-ip.ts";
 import { createHmac } from "node:crypto";
@@ -7,7 +8,7 @@ const worker = {
   async fetch(req, env) {
     const base = env.TASKFLOW_RELAY_ORIGIN;
     if (
-      !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(base) ||
+      !relayAllowed(base) ||
       new URL(req.url).origin !== base ||
       req.headers.get("origin") !== origin
     )
@@ -45,7 +46,7 @@ async function relay(req, env, base) {
     if (req.headers.get("content-type") !== "application/json")
       return reply(415);
     const body = await readBody(req);
-    if (!body) return reply(400);
+    if (!body || !allowed(action, body)) return reply(400);
     const visitor = createHmac("sha256", Buffer.from(key, "hex"))
       .update("taskflow-visitor-v1\0" + ip)
       .digest("hex");

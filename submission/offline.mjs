@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { initialize } from "../scripts/fixture-db.mjs";
-import { origin, project, endpoint } from "./boundary.mjs";
-import worker from "../build/submission/worker/index.mjs";
+const staging = process.argv.includes("--staging");
+const out = staging ? "build/submission-staging" : "build/submission";
+const { origin, project, endpoint, secretName } = await import(
+  staging ? "./staging.mjs" : "./production.mjs"
+);
+const { default: worker } = await import("../" + out + "/worker/index.mjs");
 const db = new PGlite();
 await initialize(db);
 await db.exec("set role service_role");
@@ -12,7 +16,7 @@ const env = {
   TASKFLOW_DB_KEY: "sb_secret_fixture",
   TASKFLOW_RELAY_KEY: "a".repeat(64),
   TURNSTILE_REPLAY_HMAC_SECRET: "b".repeat(64),
-  TASKFLOW_PRODUCTION_TURNSTILE_SECRET: "fixture",
+  [secretName]: "fixture",
   LEAD_RETENTION_READY: "true",
   TASKFLOW_SUBMIT_ENABLED: "true",
 };
@@ -23,14 +27,16 @@ globalThis.Deno = {
     submit = f;
   },
 };
-const code = readFileSync("build/submission/supabase/index.mjs", "utf8");
+const code = readFileSync(out + "/supabase/index.mjs", "utf8");
 assert(!code.includes("process.env"));
 writeFileSync(
-  "build/submission/offline.mjs",
+  out + "/offline.mjs",
   code.replace(/npm:@supabase\/supabase-js@[\d.]+/, "@supabase/supabase-js"),
 );
-await import("../build/submission/offline.mjs");
-const base = "https://taskflow-submit.fixture.workers.dev";
+await import("../" + out + "/offline.mjs");
+const base = staging
+  ? "https://taskflow-submit-staging.fixture.workers.dev"
+  : "https://taskflow-submit.fixture.workers.dev";
 const ctx = {
   TASKFLOW_RELAY_KEY: env.TASKFLOW_RELAY_KEY,
   TASKFLOW_RELAY_ORIGIN: base,

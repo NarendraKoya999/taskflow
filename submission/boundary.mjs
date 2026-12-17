@@ -1,8 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
-export const origin = "https://taskflow-by-narendra.netlify.app";
-export const project = "https://kdqirzeoadjfyairdous.supabase.co";
-export const endpoint = project + "/functions/v1/taskflow-submit";
+import { origin } from "./production.mjs";
+export { origin, project, endpoint } from "./production.mjs";
 export const keyOK = (s) => typeof s === "string" && /^[a-f0-9]{64}$/.test(s);
 export const reply = (status) =>
   Response.json(

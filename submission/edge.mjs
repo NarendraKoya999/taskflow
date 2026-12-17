@@ -1,3 +1,4 @@
+import { secretName, allowed } from "./production.mjs";
 import {
   origin,
   project,
@@ -18,7 +19,7 @@ export async function submit(req) {
     const env = Deno.env;
     const key = env.get("TASKFLOW_RELAY_KEY");
     const replay = env.get("TURNSTILE_REPLAY_HMAC_SECRET");
-    const secret = env.get("TASKFLOW_PRODUCTION_TURNSTILE_SECRET");
+    const secret = env.get(secretName);
     if (
       env.get("SUPABASE_URL") !== project ||
       env.get("TASKFLOW_SUBMIT_ENABLED") !== "true" ||
@@ -56,6 +57,7 @@ export async function submit(req) {
       )
     )
       return reply(403);
+    if (!allowed(action, body)) return reply(400);
     const request = new Request(origin + "/api/" + action, {
       method: "POST",
       headers: { origin, "content-type": "application/json" },

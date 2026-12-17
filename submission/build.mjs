@@ -1,7 +1,20 @@
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { origin } from "./boundary.mjs";
+const staging = process.argv.includes("--staging");
+const { origin, secretName } = await import(
+  staging ? "./staging.mjs" : "./production.mjs"
+);
+const out = staging ? "build/submission-staging" : "build/submission";
+const profile = {
+  name: "profile",
+  setup(b) {
+    if (staging)
+      b.onResolve({ filter: /^\.\/production\.mjs$/ }, () => ({
+        path: resolve("submission/staging.mjs"),
+      }));
+  },
+};
 const sdk = "@supabase/supabase-js";
 const version = JSON.parse(readFileSync("package-lock.json")).packages[
   "node_modules/" + sdk
@@ -17,19 +30,20 @@ const common = {
 await build({
   ...common,
   entryPoints: ["submission/relay.mjs"],
-  outfile: "build/submission/worker/index.mjs",
+  plugins: [profile],
+  outfile: out + "/worker/index.mjs",
 });
 const mapping = {
   SUPABASE_URL: "SUPABASE_URL",
   SUPABASE_SECRET_KEY: "TASKFLOW_DB_KEY",
-  TURNSTILE_SECRET_KEY: "TASKFLOW_PRODUCTION_TURNSTILE_SECRET",
+  TURNSTILE_SECRET_KEY: secretName,
   TURNSTILE_REPLAY_HMAC_SECRET: "TURNSTILE_REPLAY_HMAC_SECRET",
   LEAD_SUBMISSIONS_ENABLED: "TASKFLOW_SUBMIT_ENABLED",
 };
 await build({
   ...common,
   entryPoints: ["submission/edge.mjs"],
-  outfile: "build/submission/supabase/index.mjs",
+  outfile: out + "/supabase/index.mjs",
   banner: {
     js:
       'import {Buffer} from "node:buffer";\n' +
@@ -53,6 +67,7 @@ await build({
     ),
   },
   plugins: [
+    profile,
     {
       name: "signed-boundary",
       setup(b) {
