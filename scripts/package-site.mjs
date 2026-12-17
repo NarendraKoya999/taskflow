@@ -13,6 +13,9 @@ const live = fixture || process.argv.includes("--live");
 const env = process.env;
 const origin = "https://taskflow-by-narendra.netlify.app";
 const out = fixture ? "build/fixture" : "build/release";
+const relay = live && !fixture ? env.NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN || "" : "";
+if (relay && !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay))
+  throw Error("Invalid relay origin");
 const work = "build/export-source";
 for (const dir of [out, work]) rmSync(dir, { recursive: true, force: true });
 if (
@@ -44,6 +47,7 @@ for (const k of Object.keys(child))
   )
     delete child[k];
 Object.assign(child, {
+  NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN: relay,
   TASKFLOW_EXPORT: "1",
   NODE_ENV: "production",
   NEXT_TELEMETRY_DISABLED: "1",
@@ -79,7 +83,7 @@ for (const path of readdirSync(work + "/out", { recursive: true })) {
     throw Error("Sensitive output detected");
 }
 mkdirSync(out + "/functions", { recursive: true });
-if (live) {
+if (live && !relay) {
   await build({
     entryPoints: ["src/lib/release/handler.ts"],
     bundle: true,
