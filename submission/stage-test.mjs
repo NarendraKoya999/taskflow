@@ -31,6 +31,10 @@ assert.equal(
     .TASKFLOW_RELAY_ENABLED,
   "false",
 );
+assert.deepEqual(
+  JSON.parse(readFileSync(root + "worker/wrangler.json")).compatibility_flags,
+  ["nodejs_compat", "fetch_redirect_error"],
+);
 const req = (values = {}, site = origin) =>
   new Request(base + "/api/waitlist", {
     method: "POST",

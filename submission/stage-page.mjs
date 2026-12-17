@@ -13,7 +13,7 @@ save(
       name: "taskflow-submit-staging",
       main: "index.mjs",
       compatibility_date: "2026-06-01",
-      compatibility_flags: ["nodejs_compat"],
+      compatibility_flags: ["nodejs_compat", "fetch_redirect_error"],
       workers_dev: true,
       preview_urls: false,
       vars: { TASKFLOW_RELAY_ORIGIN: base, TASKFLOW_RELAY_ENABLED: "false" },
