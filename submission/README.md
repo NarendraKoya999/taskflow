@@ -22,3 +22,11 @@ The existing form handlers run fresh Siteverify for the expected action and host
 - Supabase candidate in build/submission/supabase/index.mjs requires the matching relay key, a distinct TURNSTILE_REPLAY_HMAC_SECRET (both independent random 32-byte values encoded as lowercase hex), TASKFLOW_PRODUCTION_TURNSTILE_SECRET and a server-only TASKFLOW_DB_KEY. Project secrets are shared across its Edge Functions. Review access before configuration. The function uses signature authentication instead of a user JWT. Keep TASKFLOW_SUBMIT_ENABLED false. Require current retention and backup checks before setting LEAD_RETENTION_READY.
 - First prepare a separately pinned staging copy with isolated credentials, addresses, test data and widget. Exercise CORS, browser errors, secret isolation, spoofing, valid and expired signatures, concurrent replay, abuse limits, ambiguous writes and deletion. The production build pins both hosts and cannot serve as staging.
 - The existing live packaging gate still applies. With NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN set to the reviewed Worker origin, the live candidate omits the Netlify function. Without it the legacy live package is unsuitable for this account. Never publish either before explicit release approval. Preview ignores this setting. For rollback disable Supabase submissions and the Worker, then restore the disabled preview.
+
+## Local Playwright check
+
+Run `npm run test:worker` with Playwright Chromium installed or CHROMIUM_PATH pointing to a compatible Chromium binary. This creates a separate synthetic export under build/worker-fixture. Never deploy this directory.
+
+The browser uses the packaged form UI. Requests are intercepted locally and dispatched to the bundled Worker and server handler. The test checks missing consent, normalized duplicate signup, verification and database outages, throttling, successful recovery and the exact saved contact fields. The database is discarded on exit. No external form traffic is allowed.
+
+The simulated widget, injected visitor address, rate limiter binding, server runtime and network transport still need separate verification on staging. Playwright interception alone cannot certify real cross-origin preflight handling.

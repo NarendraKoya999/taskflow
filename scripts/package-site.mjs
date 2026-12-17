@@ -1,20 +1,26 @@
-import {
-  cpSync,
-  readFileSync,
-  mkdirSync,
-  rmSync,
-  readdirSync,
-} from "node:fs";
+import { cpSync, readFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 
-const fixture = process.argv.includes("--fixture");
+const workerFixture = process.argv.includes("--worker-fixture");
+const fixture = workerFixture || process.argv.includes("--fixture");
 const live = fixture || process.argv.includes("--live");
 const env = process.env;
 const origin = "https://taskflow-by-narendra.netlify.app";
-const out = fixture ? "build/fixture" : "build/release";
-const relay = live && !fixture ? env.NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN || "" : "";
-if (relay && !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay))
+const out = workerFixture
+  ? "build/worker-fixture"
+  : fixture
+    ? "build/fixture"
+    : "build/release";
+const relay = workerFixture
+  ? "https://taskflow-submit.fixture.workers.dev"
+  : live && !fixture
+    ? env.NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN || ""
+    : "";
+if (
+  relay &&
+  !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay)
+)
   throw Error("Invalid relay origin");
 const work = "build/export-source";
 for (const dir of [out, work]) rmSync(dir, { recursive: true, force: true });
