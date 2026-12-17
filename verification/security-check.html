@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Security check · TaskFlow</title>
+<style>
+body{margin:0;background:#f6f7fc;color:#191d37;font:1rem/1.6 system-ui}
+main{margin:10vh auto;padding:2rem;max-width:32rem;background:white;border:1px solid #dddfea;border-radius:1rem}
+strong{color:#4338ca}button{font:inherit;padding:.6rem 1rem;border:0;border-radius:.6rem;background:#4338ca;color:white;cursor:pointer;margin:0 .5rem 1rem 0}
+button:disabled{opacity:.6}h1{line-height:1.2}
+</style>
+<main>
+<strong>TaskFlow</strong>
+<h1>Check bot protection</h1>
+<p>Choose a form to test Cloudflare verification. This page sends no contact details and creates no signup.</p>
+<button disabled value="waitlist">Check waitlist</button>
+<button disabled value="contact">Check contact</button>
+<div id="challenge"></div>
+<p role="status">Loading Cloudflare…</p>
+</main>
+<script src="/security-check.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ready&amp;render=explicit" async defer></script>
+</html>
