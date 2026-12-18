@@ -34,8 +34,10 @@ export async function POST(request: Request) {
     if (limited) return limited;
     signal.throwIfAborted();
     const { name, email, subject, message } = parsed.data;
-    const { error } = await client.from("contact_inquiries").insert({ name, email, subject, message }).abortSignal(signal);
-    if (error) return leadResponse(503, "Submissions are temporarily unavailable.");
+    const { error } = await client.from("contact_inquiries").insert({ name, email, subject, message, submission_id: parsed.data.submissionId }).abortSignal(signal);
+    // Only the named retry constraint is a success. Other conflicts fail closed.
+    const retry = error?.code === "23505" && error.message?.includes('"contact_inquiries_submission_id_key"');
+    if (error && !retry) return leadResponse(503, "Submissions are temporarily unavailable.");
     return leadResponse(201, "Your inquiry has been submitted.");
   } catch {
     return leadResponse(503, "Submissions are temporarily unavailable.");

@@ -8,6 +8,8 @@ Run node scripts/monitor.mjs for a read-only production check. The scheduled wor
 
 ## Live collection gates
 
+For the signed Worker candidate follow the [contact retry release review](CONTACT-RETRY.md) and [Worker instructions](../submission/README.md). These replace the Netlify function deployment steps in items 4 and 5 for that candidate. The security checks and owner approval still apply.
+
 1. Keep the existing preview public. Confirm the customer-facing purpose, a monitored deletion mailbox and proposed 30-day active retention. Test a request from an independent mailbox. Explain provider retention separately. Never store actual submission data in project issues, logs or test evidence.
 2. Use an isolated project and origin for provider acceptance. The production origin is intentionally pinned in the package script, site module and crawler files. Use a separate test checkout with the isolated origin and separate credentials. Never point a test at the live database. Use the actual Netlify production context on the isolated site. Deploy previews must reject writes.
 3. Check the five historical migrations and privileges. Do not replay hosted migrations. Review supabase/review/lead-retention.sql with the owner. It creates two owner-only functions and schedules daily cleanup. Review existing records, backup and impact before separately authorizing application. After approval, verify the schedule in the Cron dashboard, test expiry and confirm fresh rows survive. Only then set LEAD_RETENTION_READY. For a verified deletion request use a bound parameter for taskflow_private.erase_verified_email, check both tables and record completion without storing the address in logs. Resolve backup retention and deletion replay before restoring any data.

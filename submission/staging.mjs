@@ -21,7 +21,9 @@ export function allowed(action, body) {
     return (
       typeof data.turnstileToken === "string" &&
       /^[!-~]{1,2048}$/.test(data.turnstileToken) &&
-      Object.keys(data).length === Object.keys(fields).length + 1 &&
+      Object.keys(data).length === Object.keys(fields).length + (action === "contact" ? 2 : 1) &&
+      (action !== "contact" || (typeof data.submissionId === "string" &&
+        /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(data.submissionId))) &&
       Object.entries(fields).every(([k, v]) => data[k] === v)
     );
   } catch {

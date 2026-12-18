@@ -68,11 +68,12 @@ const queries = {
     "source",
   ],
   contact_inquiries: [
-    "insert into contact_inquiries(name,email,subject,message) values($1,$2,$3,$4)",
+    "insert into contact_inquiries(name,email,subject,message,submission_id) values($1,$2,$3,$4,$5)",
     "name",
     "email",
     "subject",
     "message",
+    "submission_id",
   ],
 };
 globalThis.fetch = async (url, opt) => {
@@ -124,7 +125,7 @@ globalThis.fetch = async (url, opt) => {
         : new Response(null, { status: 201 });
     } catch (e) {
       if (e.code === "23505")
-        return Response.json({ code: e.code }, { status: 409 });
+        return Response.json({ code: e.code, message: e.message }, { status: 409 });
       throw e;
     }
   } catch (e) {

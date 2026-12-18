@@ -25,13 +25,21 @@ export default function PrivacyPage() {
                 inquiry. Please avoid sensitive details.
               </p>
               <p>
-                Netlify serves the site. Cloudflare Turnstile processes browser
-                signals to check submissions. Supabase stores submissions.
+                Netlify hosts this site. Cloudflare Turnstile checks browser
+                signals to help detect spam. A Cloudflare Worker processes your
+                IP address and form details and forwards the submission to
+                Supabase, where TaskFlow stores it.
                 TaskFlow uses a keyed fingerprint of your IP for rate limiting
                 and a separate challenge fingerprint to prevent reuse.
               </p>
               <p>
-                Active submissions expire after 30 days at the next daily
+                When you send a contact message, your browser creates a random
+                ID. If you retry the same message on the open form after a
+                connection problem, TaskFlow uses that ID to avoid saving it
+                twice. Reloading the page starts a new attempt.
+              </p>
+              <p>
+                Active submissions and their IDs expire after 30 days at the next daily
                 cleanup. Client counters expire after 24 hours at scheduled
                 cleanup. Challenge fingerprints expire after ten minutes and are
                 pruned every five minutes. Infrastructure providers may retain

@@ -41,7 +41,7 @@ const rpc = {
 };
 const tables = {
   waitlist_subscribers: ["email", "consent_at", "source"],
-  contact_inquiries: ["name", "email", "subject", "message"],
+  contact_inquiries: ["name", "email", "subject", "message", "submission_id"],
 };
 globalThis.fetch = async (url, options) => {
   const req = new Request(url, options);

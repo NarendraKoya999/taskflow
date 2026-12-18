@@ -1,6 +1,6 @@
 # Protected form candidate
 
-This branch has no hosted resources. Public preview remains disabled. Run from the repository root after npm ci.
+The staging rehearsal used isolated hosted resources. The following commands run offline. Public preview remains disabled. Run from the repository root after npm ci.
 
     node submission/build.mjs
     node submission/test.mjs

@@ -19,4 +19,4 @@ export const contactSchema = z.strictObject({
 
 const turnstileToken = z.string().min(1).max(2048).regex(/^\S+$/);
 export const waitlistRequestSchema = waitlistSchema.extend({ turnstileToken });
-export const contactRequestSchema = contactSchema.extend({ turnstileToken });
+export const contactRequestSchema = contactSchema.extend({ turnstileToken, submissionId: z.uuidv4() });
