@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { initialize } from "./fixture-db.mjs";
-import { snapshot, seal, unlock, rehearse } from "./lead-backup.mjs";
+import { snapshot, seal, unlock, rehearse, parseDeletionList } from "./lead-backup.mjs";
 const db = new PGlite();
 await initialize(db);
 for (const day of [1,29,31]) {
@@ -25,6 +25,14 @@ assert.throws(() => unlock(bytes.subarray(0,-1), password));
 const payload = unlock(bytes, password);
 assert.deepEqual(payload, JSON.parse(raw.toString()));
 assert.equal(payload.contact_inquiries.filter(row => row.submission_id).length, 1);
+const addresses = parseDeletionList(Buffer.from("\uFEFF\tUSER1@example.invalid \r\nUSER1@example.invalid\r\n"));
+assert.deepEqual(addresses, ["USER1@example.invalid"]);
+for (const bad of ["\r\n", "case,email", "a@example.invalid\nbad", "a@\u200bexample.invalid", "a@example.invalid\0"])
+  assert.throws(() => parseDeletionList(Buffer.from(bad)));
+assert.throws(() => parseDeletionList(Buffer.from([0xff, 0xfe])));
+const replayed = await rehearse(payload, addresses);
+for (const table of Object.values(replayed))
+  assert.deepEqual(table, { restored: 3, remaining: 1 });
 const result = await rehearse(payload, ["user1@example.invalid","user1@example.invalid"]);
 for (const table of Object.values(result))
   assert.deepEqual(table, { restored: 3, remaining: 1 });
