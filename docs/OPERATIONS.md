@@ -14,7 +14,7 @@ For the signed Worker candidate follow the [contact retry release review](CONTAC
 
 1. Keep the existing preview public. Confirm the customer-facing purpose, a monitored deletion mailbox and proposed 30-day active retention. Test a request from an independent mailbox. Explain provider retention separately. Never store actual submission data in project issues, logs or test evidence.
 2. Use an isolated project and origin for provider acceptance. The production origin is intentionally pinned in the package script, site module and crawler files. Use a separate test checkout with the isolated origin and separate credentials. Never point a test at the live database. Use the actual Netlify production context on the isolated site. Deploy previews must reject writes.
-3. Check the five historical migrations and privileges. Do not replay hosted migrations. Review supabase/review/lead-retention.sql with the owner. It creates two owner-only functions and schedules daily cleanup. Review existing records, backup and impact before separately authorizing application. After approval, verify the schedule in the Cron dashboard, test expiry and confirm fresh rows survive. Only then set LEAD_RETENTION_READY. For a verified deletion request use a bound parameter for taskflow_private.erase_verified_email, check both tables and record completion without storing the address in logs. Resolve backup retention and deletion replay before restoring any data.
+3. Check the historical migrations and privileges. Do not replay hosted migrations. Review supabase/review/lead-retention.sql with the owner. It creates two owner-only functions and schedules daily cleanup. Review existing records, backup and impact before separately authorizing application. After approval, verify the schedule in the Cron dashboard, test expiry and confirm fresh rows survive. Only then set LEAD_RETENTION_READY. For a verified deletion request use a bound parameter for taskflow_private.erase_verified_email, check both tables and record completion without storing the address in logs. Resolve backup retention and deletion replay before restoring any data.
 4. Configure a real Turnstile widget restricted to the approved hostname. Public build inputs are NEXT_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_SITE_URL and NEXT_PUBLIC_PRIVACY_EMAIL. With explicit release approval set LEAD_RELEASE_APPROVED=true for npm run package:live. The build does not deploy. Only production-scoped function settings may hold SUPABASE_SECRET_KEY, SUPABASE_URL, TURNSTILE_SECRET_KEY, RATE_LIMIT_HMAC_SECRET and TURNSTILE_REPLAY_HMAC_SECRET. Use independent 32-byte hex secrets. Set TASKFLOW_SITE_ID and NEXT_PUBLIC_SITE_URL in the function runtime too. Omit all test flags and tokens. Never include real keys in chat or source.
 5. Deploy build/release/public and build/release/functions together with a Functions-capable Netlify deployment targeting the verified project. No Drop upload for live mode. Check the packaged function paths, Node runtime, native client IP and production context. The runtime also requires LEAD_SUBMISSIONS_ENABLED=true. Confirm the disabled response first. Enable only on the isolated acceptance site for tests. Check valid waitlist, duplicate indistinguishability, missing consent, contact insert, invalid challenge, cross-route reuse, quota, outage, cleanup, anonymous read denial and no sensitive logs. Use fictional data. Record counts and statuses only.
 6. Rehearse recovery. Obtain separate operator approval for cutover. Use the verified public host and production settings, update the monitor invocation to --expect-live and confirm the privacy notice and kill switch. Check real browser accessibility, provider health and usage. A green CI run alone does not authorize collection.
@@ -26,6 +26,59 @@ Stop intake first. Republish the previous static deploy and disable the function
 ## Recovery
 
 Before allowing public writes, confirm backup availability for this Supabase plan. Arrange encrypted access-controlled backups with the approved retention window. Keep secrets and exports outside GitHub. Restore only into an empty isolated environment. Verify migrations, grants, RLS, lead counts, deduplication and scheduled cleanup. Disable outbound integrations during recovery. Apply intervening deletions and expiry before reconnecting. Record actual recovery time and backup age, discard test copies securely and obtain approval before any production replacement. If a reliable recovery route is unavailable at zero cost, keep the static preview.
+
+## Private deletion request register
+
+The TaskFlow owner handles requests received at the mailbox in the privacy notice.
+Before accepting real submissions, choose an owner-only encrypted store that
+can be recovered independently of this PC and the lead database. Test opening
+it after recovery. Keep addresses and the register out of GitHub, chat, shared
+spreadsheets, screenshots, command history and logs. This document contains
+only field names. Never fill it in here.
+
+Create one private entry per request. Use a random case ID and UTC times.
+Keep the verified address in the encrypted entry only as long as needed for
+matching and replay. Do not copy messages, passwords or identity documents.
+
+| Field | What to record |
+| --- | --- |
+| Case | Random ID, owner, received time, request scope |
+| Verification | Pending or verified, time, address confirmed by reply |
+| Action | Pending, blocked or completed, completion time, result for each table |
+| Recovery | Affected backup dates, replay required or cleared, last check time |
+| Closure | Response time, next review date, date identifying data was removed |
+
+1. Confirm the requester controls the address via a reply from that mailbox.
+   Until verified, disclose no records and delete nothing. Clarify scope.
+   A waitlist withdrawal alone must preserve contact inquiries. The existing
+   erase function and replay file cover **both** tables. For a narrower
+   request, stop and arrange a scoped operation and matching recovery review.
+2. Record the verified full deletion in the protected register before action.
+   With separate authorization, the owner follows the bound-parameter procedure
+   above. Check both tables for zero matching rows, even on a repeat request.
+   If a step fails, keep the case open and investigate. Record completion and
+   notify the requester of the active deletion and separate backup lifecycle.
+3. Review open cases and affected backups during the weekly operations check.
+   Keep replay information until all copies that could contain those rows
+   have actually expired or been removed. Include missed rotations, Trash,
+   exports and provider copies in the review. Never infer removal from age
+   alone. Remove identifying details when no longer needed under the approved
+   policy. Keep only the minimum non-identifying evidence.
+4. Before recovery compare the snapshot time with every applicable verified
+   case. Include full deletions completed after capture and any earlier ones
+   whose data may still be present. Resolve pending cases, overlapping writes,
+   partial requests and later re-subscriptions individually. Never run a blanket
+   email deletion against a later valid signup. If the register is missing,
+   incomplete or ambiguous, keep recovery isolated and collection disabled.
+5. On protected encrypted storage prepare a temporary UTF-8 file with one
+   applicable verified email per line. No headers, notes or case IDs. Pass the
+   file path after the encrypted backup path in the existing check command.
+   Confirm the deletion list was processed and reconcile expected counts and
+   expiry. An expiry-only check cannot prove deletion replay. If no cases apply,
+   record that review separately. Remove the temporary file after the check.
+   Before any approved hosted recovery, repeat the checks in isolation and
+   confirm zero matches for affected records and preservation of unrelated rows.
+   This tool does not modify the live database or automatically track requests.
 
 ## Encrypted lead backup and recovery rehearsal
 
