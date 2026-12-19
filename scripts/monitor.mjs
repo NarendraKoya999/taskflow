@@ -57,7 +57,8 @@ if (offline || live || process.argv.includes("--browser")) {
       const form = page.locator('form[action="/api/' + name + '"]');
       const button = form.locator('button[type="submit"]');
       await expect(button).toHaveText(live ? label : "Coming soon", { timeout: 15000 });
-      await expect(form.locator("fieldset")).toBeEnabled({ enabled: live });
+      await expect(form.locator("fieldset")).toHaveJSProperty("disabled", !live);
+      await expect(form.locator('input[type="email"]')).toBeEnabled({ enabled: live });
       // A challenge has not been completed. Submissions must remain blocked.
       await expect(button).toBeDisabled();
       console.log(name, live ? "live" : "preview", "browser check passed");
