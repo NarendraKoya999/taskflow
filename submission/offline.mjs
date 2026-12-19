@@ -31,7 +31,7 @@ const code = readFileSync(out + "/supabase/index.mjs", "utf8");
 assert(!code.includes("process.env"));
 writeFileSync(
   out + "/offline.mjs",
-  code.replace(/npm:@supabase\/supabase-js@[\d.]+/, "@supabase/supabase-js"),
+  code.replace(/npm:zod@[\d.]+/, "zod").replace(/npm:@supabase\/supabase-js@[\d.]+/, "@supabase/supabase-js"),
 );
 await import("../" + out + "/offline.mjs");
 const base = staging

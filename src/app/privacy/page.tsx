@@ -39,10 +39,23 @@ export default function PrivacyPage() {
                 twice. Reloading the page starts a new attempt.
               </p>
               <p>
-                Active submissions and their IDs expire after 30 days at the next daily
-                cleanup. Client counters expire after 24 hours at scheduled
-                cleanup. Challenge fingerprints expire after ten minutes and are
-                pruned every five minutes. Infrastructure providers may retain
+                TaskFlow removes submissions and their IDs from the active database at
+                the next daily cleanup after 30 days. Rate-limit counters expire
+                after 24 hours. Challenge fingerprints expire after ten minutes
+                and are cleared every five minutes.
+              </p>
+              <p>
+                TaskFlow stores encrypted backups on Google Drive for recovery.
+                Each backup has its own 30-day period starting when the copy is
+                created. A submission can therefore remain in a backup after
+                it has been removed from the active database.
+              </p>
+              <p>
+                After verifying a new backup, TaskFlow permanently deletes eligible
+                backups that are at least 30 days old, skipping Google Drive Trash.
+                A missed or failed cleanup can delay deletion. Before restoring
+                service, TaskFlow reapplies verified deletion requests and removes
+                expired records. Infrastructure providers may retain
                 separate logs or backups.
               </p>
               <p>
