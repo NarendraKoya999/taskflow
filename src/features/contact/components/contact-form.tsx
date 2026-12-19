@@ -25,6 +25,8 @@ const fields = [
 export function ContactForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?: string }) {
   const [token, setToken] = useState<string | null>(null);
   const tokenRef = useRef<string | null>(null);
+  // Keep only the pending attempt in memory. A changed inquiry gets a new ID.
+  const pending = useRef<{ fields: string; id: string } | null>(null);
   const submitting = useRef(false);
   const [resetVersion, setResetVersion] = useState(0);
   const requiresWidget = mode === "widget-test" || mode === "live";
@@ -50,10 +52,19 @@ export function ContactForm({ mode, siteKey = "" }: { mode: LeadMode; siteKey?: 
     onTokenChange(null);
     setResult(null);
     try {
-      const payload = requiresWidget ? { ...values, turnstileToken: currentToken } : values;
+      if (mode === "live") {
+        const fields = JSON.stringify([values.name, values.email, values.subject, values.message]);
+        if (pending.current?.fields !== fields) pending.current = { fields, id: crypto.randomUUID() };
+      }
+      const payload = requiresWidget
+        ? { ...values, turnstileToken: currentToken, submissionId: pending.current?.id }
+        : values;
       const response = await submitLead("contact", payload, mode);
       setResult(response);
-      if (response.success) reset();
+      if (response.success) {
+        pending.current = null;
+        reset();
+      }
     } finally {
       if (requiresWidget) {
         onTokenChange(null);

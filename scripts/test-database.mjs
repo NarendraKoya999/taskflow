@@ -40,6 +40,15 @@ await query(
     contact +
     "(name,email,subject,message) values ('Test','a@example.invalid','Example','Synthetic only')",
 );
+// Roll back this fixture so the retention tests keep their original counts.
+await db.exec("begin");
+const submitOnce = "insert into public.contact_inquiries(name,email,subject,message,submission_id) values ('Test','a@example.invalid','Example','Synthetic only','3717c015-9d25-464c-b578-4a789de604c1')";
+await query(submitOnce);
+await assert.rejects(query(submitOnce), {
+  code: "23505",
+  constraint: "contact_inquiries_submission_id_key",
+});
+await db.exec("rollback");
 const redeem = "select public.taskflow_redeem_turnstile_token(repeat('a',64))";
 assert.equal(await scalar(redeem), "redeemed");
 assert.equal(await scalar(redeem), "duplicate");

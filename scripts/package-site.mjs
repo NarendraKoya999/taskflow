@@ -1,18 +1,33 @@
-import {
-  cpSync,
-  readFileSync,
-  mkdirSync,
-  rmSync,
-  readdirSync,
-} from "node:fs";
+import { cpSync, readFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 
-const fixture = process.argv.includes("--fixture");
+const workerFixture = process.argv.includes("--worker-fixture");
+const fixture = workerFixture || process.argv.includes("--fixture");
 const live = fixture || process.argv.includes("--live");
 const env = process.env;
 const origin = "https://taskflow-by-narendra.netlify.app";
-const out = fixture ? "build/fixture" : "build/release";
+const out = workerFixture
+  ? "build/worker-fixture"
+  : fixture
+    ? "build/fixture"
+    : "build/release";
+const relay = workerFixture
+  ? "https://taskflow-submit.fixture.workers.dev"
+  : live && !fixture
+    ? env.NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN || ""
+    : "";
+if (
+  relay &&
+  !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay)
+)
+  throw Error("Invalid relay origin");
+if (live && !fixture && relay !== "https://taskflow-submit.narendra-koya-dev.workers.dev")
+  throw Error("TaskFlow requires the approved production Worker.");
+if (live && !fixture && env.NEXT_PUBLIC_PRIVACY_EMAIL !== "narendra.koya.dev@gmail.com")
+  throw Error("TaskFlow requires the approved privacy contact.");
+if (live && !fixture && env.NEXT_PUBLIC_TURNSTILE_SITE_KEY !== "0x4AAAAAAG0B6240KOYkmanK")
+  throw Error("TaskFlow requires the reviewed production public widget key.");
 const work = "build/export-source";
 for (const dir of [out, work]) rmSync(dir, { recursive: true, force: true });
 if (
@@ -44,6 +59,7 @@ for (const k of Object.keys(child))
   )
     delete child[k];
 Object.assign(child, {
+  NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN: relay,
   TASKFLOW_EXPORT: "1",
   NODE_ENV: "production",
   NEXT_TELEMETRY_DISABLED: "1",
@@ -79,7 +95,7 @@ for (const path of readdirSync(work + "/out", { recursive: true })) {
     throw Error("Sensitive output detected");
 }
 mkdirSync(out + "/functions", { recursive: true });
-if (live) {
+if (live && !relay) {
   await build({
     entryPoints: ["src/lib/release/handler.ts"],
     bundle: true,

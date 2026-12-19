@@ -21,3 +21,23 @@ it.each(["waitlist", "contact"] as const)("bounds a stalled %s request without a
   expect(send).toHaveBeenCalledTimes(1);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it("uses only the configured relay for live submissions and refuses redirects", async () => {
+  const origin = "https://taskflow-submit.fixture.workers.dev";
+  const send = vi.fn(async () => Response.json({ success: true }));
+  vi.stubGlobal("fetch", send);
+  try {
+    vi.stubEnv("NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN", origin + ".invalid");
+    expect((await submitLead("contact", {}, "live")).success).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN", origin);
+    await submitLead("contact", {}, "disabled");
+    expect(send).not.toHaveBeenCalled();
+    for (const action of ["contact", "waitlist"] as const) {
+      expect((await submitLead(action, {}, "live")).success).toBe(true);
+      expect(send).toHaveBeenCalledWith(origin + "/api/" + action,
+        expect.objectContaining({ redirect: "error", credentials: "omit" }));
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

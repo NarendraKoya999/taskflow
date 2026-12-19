@@ -8,11 +8,18 @@ export async function submitLead(endpoint: "waitlist" | "contact", payload: unkn
   }
   if (mode === "widget-test") return { success: true, message: "Local widget test completed. No lead information was transmitted or stored." };
   if (mode !== "live") return { success: false, message: "Submissions are temporarily unavailable." };
+  const relay = process.env.NEXT_PUBLIC_TASKFLOW_RELAY_ORIGIN || "";
+  if (relay && !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay)) {
+    return { success: false, message: "Submissions are temporarily unavailable." };
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), SUBMISSION_TIMEOUT_MS);
   try {
-    const response = await fetch("/api/" + endpoint, {
+    const response = await fetch(relay + "/api/" + endpoint, {
       method: "POST",
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal: controller.signal,
