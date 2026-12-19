@@ -35,6 +35,8 @@ jobs:
       - run: npm run test:export
       - run: npm run test:forms
       - run: npm run test:worker
+      - run: node scripts/monitor.mjs --offline
+      - run: node scripts/monitor.mjs --offline --expect-live
       - run: npm run test:staging-worker
       - uses: actions/upload-artifact@v4
         with:

@@ -1,4 +1,4 @@
-name: Check public TaskFlow preview
+name: Check public TaskFlow site
 on:
   workflow_dispatch:
   schedule:
@@ -16,4 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node scripts/monitor.mjs
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/monitor.mjs --browser
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+          TASKFLOW_MONITOR_MODE: ${{ vars.TASKFLOW_MONITOR_MODE || 'preview' }}
