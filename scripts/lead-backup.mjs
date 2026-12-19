@@ -66,6 +66,21 @@ export async function rehearse(payload, deletions = []) {
   }
 }
 
+// Only the private, snapshot-specific replay list belongs here.
+export function parseDeletionList(bytes) {
+  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const addresses = new Set();
+  for (const line of text.split(/\r?\n/)) {
+    const address = line.replace(/^[ \t]+|[ \t]+$/g, "");
+    if (!address) continue;
+    if (address.length > 254 || !/^[^\s@,;<>\p{C}]+@[^\s@,;<>\p{C}]+$/u.test(address))
+      throw Error("Invalid deletion list");
+    addresses.add(address);
+  }
+  if (!addresses.size) throw Error("Empty deletion list");
+  return [...addresses];
+}
+
 async function run() {
   const [, , mode, file, ledger] = process.argv;
   if (!file?.endsWith(".tfenc") || !["save","check"].includes(mode) || process.stdin.isTTY)
@@ -83,14 +98,16 @@ async function run() {
     writeFileSync(resolve(file), encrypted, { flag: "wx", mode: 0o600 });
     console.log("Saved encrypted copy", payload.captured, report);
   } else {
-    const deletions = ledger ? readFileSync(ledger, "utf8").split(/\r?\n/).filter(Boolean) : [];
+    const deletions = ledger ? parseDeletionList(readFileSync(ledger)) : [];
     const payload = unlock(readFileSync(file), password);
-    console.log("Disposable restore", payload.captured, await rehearse(payload, deletions));
+    const report = await rehearse(payload, deletions);
+    console.log("Disposable restore", payload.captured, report);
+    console.log(ledger ? "Deletion list processed. Verify scope and counts." : "No deletion list supplied. Expiry only.");
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
   run().catch(() => {
-    console.error("Backup check failed. Verify prerequisites, connection, file and passphrase. No restore to a hosted database was attempted.");
+    console.error("Backup check failed. Verify prerequisites, connection, file, deletion list and passphrase. No restore to a hosted database was attempted.");
     process.exitCode = 1;
   });
