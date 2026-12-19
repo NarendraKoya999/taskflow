@@ -58,7 +58,7 @@ for(const button of document.querySelectorAll("button"))button.onclick=()=>{
  s.onload=()=>window.turnstile.render("#widget",{action,sitekey:"0x4AAAAAAGxQ5iQaj1UTO1v6","error-callback":fail,"expired-callback":fail,
  callback:async turnstileToken=>{
  try{
- const res=await fetch(base+"/api/"+action,{method:"POST",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",headers:{"content-type":"application/json"},body:JSON.stringify({...fixtures[action],turnstileToken}),signal:AbortSignal.timeout(22000)});
+ const res=await fetch(base+"/api/"+action,{method:"POST",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",headers:{"content-type":"application/json"},body:JSON.stringify({...fixtures[action],submissionId:action==="contact"?crypto.randomUUID():undefined,turnstileToken}),signal:AbortSignal.timeout(22000)});
  if(res.status!==(action==="contact"?201:200)||(await res.json()).success!==true)return fail();
  statusText.textContent="Accepted "+action+". Refresh before the next test.";
  }catch{fail()}

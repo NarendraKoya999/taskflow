@@ -18,6 +18,7 @@ const lead = {
   turnstileToken: "first",
 };
 const contact = {
+  submissionId: crypto.randomUUID(),
   email: lead.email,
   name: "Demo User",
   subject: "TaskFlow",
@@ -92,7 +93,7 @@ assert.equal(calls, 4);
 await run(lead, 400);
 await run({ ...lead, turnstileToken: "another" }, 200);
 await run(contact, 201, "contact");
-await run({ ...contact, turnstileToken: "second-2" }, 201, "contact");
+await run({ ...contact, submissionId: crypto.randomUUID(), turnstileToken: "second-2" }, 201, "contact");
 await run({ ...contact, turnstileToken: "second-3" }, 429, "contact");
 await db.exec("reset role");
 for (const [table, n] of [

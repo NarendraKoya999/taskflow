@@ -17,6 +17,9 @@ ctx.TASKFLOW_RELAY_ENABLED = "true";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
+const retryTest = process.argv.includes("--retry");
+const freshTest = process.argv.includes("--fresh");
+const attempts = [];
 const responses = [],
   errors = [];
 try {
@@ -46,6 +49,11 @@ try {
       });
       const result = await worker.fetch(req, ctx);
       if (r.method() === "POST") responses.push([url.pathname, result.status]);
+      if ((retryTest || freshTest) && r.method() === "POST") {
+        attempts.push(r.postDataJSON());
+        // Drop only the acknowledgement after the real local INSERT completes.
+        if (retryTest && attempts.length === 1) return route.abort();
+      }
       return route.fulfill({
         status: result.status,
         headers: Object.fromEntries(result.headers),
@@ -96,58 +104,89 @@ try {
     await status(msg);
     assert.equal(responses.length, count + 1);
   };
-  await click("waitlist");
-  await status("Consent is required.");
-  assert.equal(responses.length, 0);
-  const email = "sample@example.invalid";
-  for (const value of ["Sample@example.invalid", email]) {
-    await page.locator("#waitlist-email").fill(value);
-    await page.locator("#waitlist input[type=checkbox]").check();
-    await send("waitlist", 200, "Your request has been received.");
+  if (retryTest || freshTest) {
+    const fill = async () => {
+      for (const [field, value] of Object.entries({
+        name: "Demo User",
+        email: "sample@example.invalid",
+        subject: "Example",
+        message: "Synthetic browser test",
+      })) await page.locator("#contact-" + field).fill(value);
+    };
+    await fill();
+    if (freshTest) {
+      await send("contact", 201, "Your inquiry has been submitted.");
+      await fill();
+      await send("contact", 201, "Your inquiry has been submitted.");
+      assert.notEqual(attempts[0].submissionId, attempts[1].submissionId);
+    } else {
+      await page.locator("#contact button[type=submit]").dblclick();
+      await status("We could not confirm your submission. Check your connection before trying again.");
+      assert.deepEqual(responses, [["/api/contact", 201]]);
+      await send("contact", 201, "Your inquiry has been submitted.");
+      assert.equal(attempts[0].submissionId, attempts[1].submissionId);
+      assert.notEqual(attempts[0].turnstileToken, attempts[1].turnstileToken);
+    }
+    await db.exec("reset role");
+    const rows = (await db.query("select submission_id from contact_inquiries")).rows;
+    assert.deepEqual(rows.map(row => row.submission_id).sort(),
+      [...new Set(attempts.map(a => a.submissionId))].sort());
+    assert.deepEqual(errors, []);
+    console.log(freshTest ? "Separate confirmed inquiries stored separately." : "Double click, lost response and retry with fresh verification saved one inquiry.");
+  } else {
+    await click("waitlist");
+    await status("Consent is required.");
+    assert.equal(responses.length, 0);
+    const email = "sample@example.invalid";
+    for (const value of ["Sample@example.invalid", email]) {
+      await page.locator("#waitlist-email").fill(value);
+      await page.locator("#waitlist input[type=checkbox]").check();
+      await send("waitlist", 200, "Your request has been received.");
+    }
+    const inquiry = {
+      name: "Demo User",
+      email,
+      subject: "Example",
+      message: "Synthetic browser test",
+    };
+    for (const [field, value] of Object.entries(inquiry))
+      await page.locator("#contact-" + field).fill(value);
+    const unavailable =
+      "Submissions are temporarily unavailable. Please try again later.";
+    const before = calls;
+    faults.provider = true;
+    await send("contact", 503, unavailable);
+    faults.provider = false;
+    assert.equal(calls, before);
+    faults.database = true;
+    await send("contact", 503, unavailable);
+    faults.database = false;
+    ctx.SUBMISSION_LIMIT.limit = async () => ({ success: false });
+    await send(
+      "contact",
+      429,
+      "Too many requests. Please try again in a minute.",
+    );
+    ctx.SUBMISSION_LIMIT.limit = async () => ({ success: true });
+    await send("contact", 201, "Your inquiry has been submitted.");
+    assert.equal(checks, 5);
+    assert.equal(responses.length, 6);
+    assert.deepEqual(errors, []);
+    await db.exec("reset role");
+    assert.deepEqual(
+      (await db.query("select email from waitlist_subscribers")).rows,
+      [{ email }],
+    );
+    assert.deepEqual(
+      (await db.query("select name,email,subject,message from contact_inquiries"))
+        .rows,
+      [inquiry],
+    );
+    console.log(
+      "Chromium passed. Local Worker, submission handler and PostgreSQL.",
+      responses,
+    );
   }
-  const inquiry = {
-    name: "Demo User",
-    email,
-    subject: "Example",
-    message: "Synthetic browser test",
-  };
-  for (const [field, value] of Object.entries(inquiry))
-    await page.locator("#contact-" + field).fill(value);
-  const unavailable =
-    "Submissions are temporarily unavailable. Please try again later.";
-  const before = calls;
-  faults.provider = true;
-  await send("contact", 503, unavailable);
-  faults.provider = false;
-  assert.equal(calls, before);
-  faults.database = true;
-  await send("contact", 503, unavailable);
-  faults.database = false;
-  ctx.SUBMISSION_LIMIT.limit = async () => ({ success: false });
-  await send(
-    "contact",
-    429,
-    "Too many requests. Please try again in a minute.",
-  );
-  ctx.SUBMISSION_LIMIT.limit = async () => ({ success: true });
-  await send("contact", 201, "Your inquiry has been submitted.");
-  assert.equal(checks, 5);
-  assert.equal(responses.length, 6);
-  assert.deepEqual(errors, []);
-  await db.exec("reset role");
-  assert.deepEqual(
-    (await db.query("select email from waitlist_subscribers")).rows,
-    [{ email }],
-  );
-  assert.deepEqual(
-    (await db.query("select name,email,subject,message from contact_inquiries"))
-      .rows,
-    [inquiry],
-  );
-  console.log(
-    "Chromium passed. Local Worker, submission handler and PostgreSQL.",
-    responses,
-  );
 } catch (error) {
   console.error({ responses, errors, checks, calls });
   throw problem || error;

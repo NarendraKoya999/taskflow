@@ -22,6 +22,12 @@ if (
   !/^https:\/\/taskflow-submit\.[a-z0-9-]+\.workers\.dev$/.test(relay)
 )
   throw Error("Invalid relay origin");
+if (live && !fixture && relay !== "https://taskflow-submit.narendra-koya-dev.workers.dev")
+  throw Error("TaskFlow requires the approved production Worker.");
+if (live && !fixture && env.NEXT_PUBLIC_PRIVACY_EMAIL !== "narendra.koya.dev@gmail.com")
+  throw Error("TaskFlow requires the approved privacy contact.");
+if (live && !fixture && env.NEXT_PUBLIC_TURNSTILE_SITE_KEY !== "0x4AAAAAAG0B6240KOYkmanK")
+  throw Error("TaskFlow requires the reviewed production public widget key.");
 const work = "build/export-source";
 for (const dir of [out, work]) rmSync(dir, { recursive: true, force: true });
 if (

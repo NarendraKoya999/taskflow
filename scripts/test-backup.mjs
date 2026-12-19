@@ -9,6 +9,8 @@ for (const day of [1,29,31]) {
   await db.query("insert into public.waitlist_subscribers(email,consent_at,created_at) values ($1,now(),now()-$2::interval)", [email, day+" days"]);
   await db.query("insert into public.contact_inquiries(name,email,subject,message,created_at) values ('Test',$1,'Test',$2,now()-$3::interval)", [email, "Line one\n'☀' test", day+" days"]);
 }
+// Include both older contacts without IDs and a newer retry-protected inquiry.
+await db.exec("update public.contact_inquiries set submission_id=gen_random_uuid() where email='user29@example.invalid'");
 const raw = Buffer.from(JSON.stringify((await db.query(snapshot)).rows[0].payload));
 await db.close();
 const password = "synthetic fixture only";
@@ -22,6 +24,7 @@ assert.throws(() => unlock(damaged, password));
 assert.throws(() => unlock(bytes.subarray(0,-1), password));
 const payload = unlock(bytes, password);
 assert.deepEqual(payload, JSON.parse(raw.toString()));
+assert.equal(payload.contact_inquiries.filter(row => row.submission_id).length, 1);
 const result = await rehearse(payload, ["user1@example.invalid","user1@example.invalid"]);
 for (const table of Object.values(result))
   assert.deepEqual(table, { restored: 3, remaining: 1 });

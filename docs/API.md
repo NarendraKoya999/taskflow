@@ -1,7 +1,7 @@
 # TaskFlow — API Contract
 Version 1.0 | Portfolio preview
 
-The static public upload has no API. The Next server returns 503 unless isolated tests are authorized. The proposed live package uses the same contracts behind the Netlify deployment gate. The chronological notes include superseded checkpoints. See [current acceptance evidence](../supabase/README.md) before repeating any database work.
+The static public upload has no API. The Next server returns 503 unless isolated tests are authorized. The proposed live browser sends requests to a Cloudflare Worker. The Worker forwards signed requests to a Supabase Edge Function. The response examples below describe the underlying handlers. The Worker returns only the success flag and HTTP status. The chronological notes include superseded checkpoints. See [current acceptance evidence](../supabase/README.md) before repeating any database work.
 
 JSON over HTTPS. Public POST endpoints only. No public listing of subscribers or inquiries.
 
@@ -18,9 +18,11 @@ Email required, normalized, valid format, max 254 chars; consent must be true. S
 ## POST /api/contact
 Request:
 ```json
-{"name":"Demo User","email":"user@example.com","subject":"Product inquiry","message":"I would like to know more about TaskFlow.","turnstileToken":"<fresh-token>"}
+{"submissionId":"3717c015-9d25-464c-b578-4a789de604c1","name":"Demo User","email":"user@example.com","subject":"Product inquiry","message":"I would like to know more about TaskFlow.","turnstileToken":"<fresh-token>"}
 ```
 Validate name 2–100, email format/max 254, subject 3–150, message 10–2000 chars after trim. Provide clear privacy notice before submission.
+A UUID v4 submissionId is required. Reuse it only for the same normalized fields after an uncertain result, with a fresh Turnstile token. Verification and limits apply to every attempt. A retry that hits the submission ID constraint returns the same HTTP 201 as the original. It never updates the original message. A changed message must use a new ID. The form discards its pending ID on success or unmount. Equal text under separate IDs can be saved twice.
+
 HTTP 201:
 ```json
 {"success":true,"message":"Your inquiry has been submitted."}

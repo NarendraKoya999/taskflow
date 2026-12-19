@@ -34,6 +34,8 @@ jobs:
       - run: npm run package:preview
       - run: npm run test:export
       - run: npm run test:forms
+      - run: npm run test:worker
+      - run: npm run test:staging-worker
       - uses: actions/upload-artifact@v4
         with:
           name: taskflow-preview

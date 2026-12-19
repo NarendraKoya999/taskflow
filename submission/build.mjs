@@ -19,6 +19,7 @@ const sdk = "@supabase/supabase-js";
 const version = JSON.parse(readFileSync("package-lock.json")).packages[
   "node_modules/" + sdk
 ].version;
+const zodVersion = JSON.parse(readFileSync("package-lock.json")).packages["node_modules/zod"].version;
 const common = {
   bundle: true,
   platform: "node",
@@ -71,6 +72,9 @@ await build({
     {
       name: "signed-boundary",
       setup(b) {
+        if (!staging) b.onResolve({ filter: /^zod$/ }, () => ({
+          path: "npm:zod@" + zodVersion, external: true,
+        }));
         b.onResolve({ filter: /\/(netlify-access|client-identity)$/ }, () => ({
           path: resolve("submission/edge.mjs"),
         }));

@@ -21,7 +21,7 @@ const insertSignal = vi.fn<(signal: AbortSignal) => Promise<unknown>>();
 const insert = vi.fn(() => ({ abortSignal: insertSignal }));
 const from = vi.fn(() => ({ insert }));
 const client = { rpc, from } as unknown as ReturnType<typeof createSupabaseServerClient>;
-const payload = { name: " Test Person ", email: " Test@Example.invalid ", subject: " Test subject ", message: " Test inquiry message ", turnstileToken: token };
+const payload = { submissionId: "a44a01d1-2322-4308-97c3-28c2fbc670d5", name: " Test Person ", email: " Test@Example.invalid ", subject: " Test subject ", message: " Test inquiry message ", turnstileToken: token };
 const verification = vi.mocked(verifyTurnstile);
 const createClient = vi.mocked(createSupabaseServerClient);
 
@@ -92,7 +92,7 @@ describe("contact redemption integration", () => {
     expect(from).toHaveBeenCalledExactlyOnceWith("contact_inquiries");
     expect(rpc.mock.invocationCallOrder[2]).toBeLessThan(from.mock.invocationCallOrder[0]);
     expect(insert).toHaveBeenCalledExactlyOnceWith({
-      name: "Test Person", email: "test@example.invalid", subject: "Test subject", message: "Test inquiry message",
+      submission_id: payload.submissionId, name: "Test Person", email: "test@example.invalid", subject: "Test subject", message: "Test inquiry message",
     });
     const shared = dbSignal.mock.calls[0][0];
     expect(shared).toBeInstanceOf(AbortSignal);
@@ -163,6 +163,12 @@ describe("contact redemption integration", () => {
     expect(from).not.toHaveBeenCalled();
   });
 
+  it("acknowledges a retry of an already stored submission", async () => {
+    insertSignal.mockResolvedValue({ error: { code: "23505", message: 'duplicate key value violates unique constraint "contact_inquiries_submission_id_key"' } });
+    await expectStatus(await POST(request()), 201);
+    expect(insert).toHaveBeenCalledTimes(1);
+  });
+
   it("fails closed on a contact insert uniqueness error", async () => {
     insertSignal.mockResolvedValue({ error: { code: "23505" } });
     await expectStatus(await POST(request()), 503);
@@ -183,7 +189,7 @@ describe("contact redemption integration", () => {
     expectNoWrites();
   });
 
-  it.each([{ name: "x" }, { email: "invalid" }, { subject: "x" }, { message: "short" }, { website: "bot" }, { turnstileToken: "" }, { status: "resolved" }])("rejects malformed contact data before verification", async patch => {
+  it.each([{ submissionId: "invalid" }, { submissionId: undefined }, { name: "x" }, { email: "invalid" }, { subject: "x" }, { message: "short" }, { website: "bot" }, { turnstileToken: "" }, { status: "resolved" }])("rejects malformed contact data before verification", async patch => {
     await expectStatus(await POST(request({ ...payload, ...patch })), 400);
     expect(verification).not.toHaveBeenCalled();
     expectNoWrites();
