@@ -22,3 +22,5 @@ input[aria-invalid="true"]{border-color:#b91c1c}
  .task-fields{grid-template-columns:minmax(0,1fr)}
  .heading{flex-wrap:wrap}
 }
+
+.home-link{color:#4338ca;font-weight:650;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.home-link:focus-visible{outline:3px solid #6366f1;outline-offset:3px;border-radius:3px}@media(max-width:480px){.top:has(.home-link){height:auto;min-height:66px;flex-wrap:wrap;padding-block:10px}.top:has(.home-link) .environment{margin-left:0}}

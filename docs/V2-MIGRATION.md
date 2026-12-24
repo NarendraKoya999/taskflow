@@ -36,3 +36,20 @@ Counts are point-in-time evidence, not classification of records; never export c
 6. Remove redundant resources only after backup/reconciliation, dependency checks, and separate approval. Preserve Git history; update the portfolio and user validation tracker after the unified release.
 
 Do not use this checkpoint as proof of product-market fit, production readiness, hosted storage, or a real-user pilot.
+
+## Unified local frontend checkpoint (24 December 2026)
+
+Run `npm ci` then `npm run dev:v2:unified` from the migration branch root. Open `http://127.0.0.1:3001/`. Stop any other TaskFlow loopback server on port 3001 first; do not stop the database. No key is needed for landing, `/demo`, or `/privacy`. Without a valid local public key, `/signin` and `/workspace` explicitly report that the private workspace is unavailable, rather than substitute a fake sign-in. The existing `TASKFLOW_V2_LOCAL_PUBLIC_KEY` and disposable stack procedure is required for real local sign-in. Never use a hosted key.
+
+| Route | Behavior |
+| --- | --- |
+| `/` | TaskFlow landing centered on freelancer/client deliverables |
+| `/demo` | Existing V2 Workspace component with fictional in-memory adapter, no password or email input, no Supabase SDK in the public bundle |
+| `/signin` | Existing verified local auth flow; no public signup |
+| `/workspace` | Same private entry, verified identity required; unauthenticated view becomes sign-in, signed-in view uses owner-scoped task adapter |
+| `/auth/callback`, `/auth/recover` | Existing loopback-only email lifecycle; return to `/signin` in unified mode |
+| `/privacy` | Accurate preview data-handling summary, not a reviewed hosted privacy policy |
+
+The unified server is bound to loopback, checks the exact Host, serves distinct public and private assets, and gives the public routes a `connect-src 'none'` policy; all responses are no-store/noindex. Public compilation shares the same demo builder and rejects private dependencies. The public demo has no persistence, and the local private adapter guards the exact loopback API origin. These are local safety controls, not evidence of hosted isolation; paths alone are not an authorization boundary. Account deletion is not activated by the new default server.
+
+Run `npm run test:v2` for the Node HTTP/DOM and existing workspace regression gates. The legacy V1 Next.js source, package commands and deployment configuration remain untouched. The old board implementation is not included by this unified process, but is retained on disk until V1 lead dependencies and compatibility are reviewed. Replacing V1 or publishing any local/fixture artifact is not authorized. Hosted adapter, backend selection, real Auth and privacy controls, browser re-verification and cutover remain separate milestones.

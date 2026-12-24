@@ -21,7 +21,8 @@
     "test:v2:browser": "node --test v2/tests/ui.browser.mjs v2/tests/staging.browser.mjs v2/tests/staging-email.browser.mjs",
     "build:v2:demo": "node v2/demo/build.mjs",
     "dev:v2:local": "node v2/ui/serve.mjs",
-    "build:v2:fixture": "node v2/staging/build.mjs"
+    "build:v2:fixture": "node v2/staging/build.mjs",
+    "dev:v2:unified": "node v2/unified/serve.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.14",
