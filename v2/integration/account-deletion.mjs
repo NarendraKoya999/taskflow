@@ -11,6 +11,7 @@ import {createClient} from '@supabase/supabase-js';
 import {validateRun,verifyDocker,localFetch,PROJECT} from './guard.mjs';
 import {createDeletionHandler} from '../ui/delete-account.mjs';
 import {serve} from '../ui/serve.mjs';
+import {withLocalFixtureOwner, seedOwnedWorkspace} from './fixture-owner.mjs';
 const args=process.argv.slice(2);
 const ledgerMode=args.length===2&&args[0]==='--run-disposable'&&args[1]==='--with-ledger';
 let phase='local preflight';
@@ -31,9 +32,10 @@ async function main(){
   for(const label of ['a','b']){
    const email='taskflow-delete-'+tag+'-'+label+'@example.invalid';
    const {user}=ok(await admin.auth.admin.createUser({email,password,email_confirm:true}));assert.ok(user.email_confirmed_at);
-   const p={id:randomUUID(),owner_id:user.id,name:'Deletion test project '+label};
-   const tasks=[{id:randomUUID(),owner_id:user.id,project_id:p.id,title:'Deletion test assigned '+label},{id:randomUUID(),owner_id:user.id,project_id:null,title:'Deletion test unassigned '+label}];
-   users.push({email,id:user.id,p,tasks});ok(await admin.from('projects').insert(p));ok(await admin.from('tasks').insert(tasks));
+   const p={id:randomUUID(),name:'Deletion test project '+label};
+   const tasks=[{id:randomUUID(),project_id:p.id,title:'Deletion test assigned '+label},{id:randomUUID(),project_id:null,title:'Deletion test unassigned '+label}];
+   const fixture={email,id:user.id,p,tasks};users.push(fixture);
+   await withLocalFixtureOwner({url,publicKey,user:fixture,password},client=>seedOwnedWorkspace(client,user.id,p,tasks));
   }
   const [a,b]=users;
   async function intact(user){

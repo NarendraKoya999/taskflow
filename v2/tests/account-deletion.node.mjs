@@ -7,7 +7,7 @@ const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222
 const PA='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',PB='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const TA='cccccccc-cccc-4ccc-8ccc-cccccccccccc',TB='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const original=await readFile(new URL('../supabase/migrations/20261223000100_create_workspace.sql',import.meta.url),'utf8');
-const next=await readFile(new URL('../supabase/schema-checkpoints/account-deletion.sql',import.meta.url),'utf8');
+const next=await readFile(new URL('../supabase/migrations/20261223152534_account_deletion.sql',import.meta.url),'utf8');
 test('atomic Auth deletion cascades own tasks and projects; other owner and project restriction preserved',async()=>{
  const db=new PGlite();
  try{

@@ -26,18 +26,28 @@ test('built public demo: no login fields, interactive sample status changes, fil
  let network=0;dom.window.fetch=()=>{network++;throw Error('Unexpected network');};
  dom.window.XMLHttpRequest=function(){network++;throw Error('Unexpected network');};
  dom.window.confirm=()=>true;
- const {window}=dom,document=window.document,delay=()=>new Promise(r=>setTimeout(r,30));
+ const {window}=dom,document=window.document;
  const find=(label)=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
- const click=async(label)=>{const b=find(label);assert.ok(b,label);b.click();await delay();};
+ const visible=(label)=>document.body.textContent.includes(label);
+ const move=()=>document.querySelector('select[aria-label="Move Fix mobile navigation"]');
+ const wait=async(predicate,label)=>{
+  const until=Date.now()+5000;
+  while(!predicate()&&Date.now()<until)await new Promise(r=>setTimeout(r,15));
+  assert.ok(predicate(),label);
+ };
+ const click=async(label,predicate)=>{await wait(()=>find(label)&&!find(label).disabled,label+' available');find(label).click();await wait(predicate,label+' result');};
  try{
   // JSDOM does not execute module scripts; bundled entry has no imports/exports.
-  window.eval(js);await delay();assert.match(document.body.textContent,/Explore TaskFlow V2/);
+  window.eval(js);await wait(()=>visible('Explore TaskFlow V2')&&find('Start demo'),'demo entry');
   assert.equal(document.querySelectorAll('input[type=password],input[type=email]').length,0);
-  await click('Start demo');assert.match(document.body.textContent,/Fix mobile navigation/);
-  await click('Overdue');assert.match(document.body.textContent,/Fix mobile navigation/);assert.ok(!document.body.textContent.includes('Review homepage content'));
-  await click('Today');assert.match(document.body.textContent,/Review homepage content/);assert.ok(!document.body.textContent.includes('Fix mobile navigation'));
-  await click('All tasks');const status=document.querySelector('select[aria-label="Move Fix mobile navigation"]');assert.ok(status);status.value='done';status.dispatchEvent(new window.Event('change',{bubbles:true}));await delay();assert.equal(document.querySelector('select[aria-label="Move Fix mobile navigation"]').value,'done');
-  await click('Exit demo');assert.match(document.body.textContent,/Explore TaskFlow V2/);await click('Start demo');assert.equal(document.querySelector('select[aria-label="Move Fix mobile navigation"]').value,'todo');
+  await click('Start demo',()=>Boolean(move()));
+  await click('Overdue',()=>visible('Fix mobile navigation')&&!visible('Review homepage content'));
+  await click('Today',()=>visible('Review homepage content')&&!visible('Fix mobile navigation'));
+  await click('All tasks',()=>Boolean(move())&&visible('Review homepage content'));
+  const status=move();assert.ok(status);status.value='done';status.dispatchEvent(new window.Event('change',{bubbles:true}));
+  await wait(()=>move()?.value==='done'&&move()?.closest('section.column')?.getAttribute('aria-label')==='Done','status moved');
+  await click('Exit demo',()=>visible('Explore TaskFlow V2')&&Boolean(find('Start demo')));
+  await click('Start demo',()=>move()?.value==='todo'&&move()?.closest('section.column')?.getAttribute('aria-label')==='To do');
   assert.equal(network,0);assert.equal(window.localStorage.length,0);assert.equal(window.sessionStorage.length,0);
   assert.equal(document.querySelectorAll('input[type=password],input[type=email]').length,0);
   assert.ok(!document.body.textContent.includes('Export my data'));

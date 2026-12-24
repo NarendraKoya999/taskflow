@@ -6,6 +6,7 @@ import {chromium} from '@playwright/test';
 import {createClient} from '@supabase/supabase-js';
 import {validateRun,verifyDocker,localFetch} from './guard.mjs';
 import {serve} from '../ui/serve.mjs';
+import {withLocalFixtureOwner, seedOwnedWorkspace, removeOwnedWorkspace} from './fixture-owner.mjs';
 let phase='local preflight';
 const ok=r=>{if(r.error)throw Error('Local API rejected request');return r.data;};
 const pass=s=>console.log('PASS '+s);
@@ -21,10 +22,9 @@ async function main(){
   }
   const [a,b]=users;
   for(const [user,count] of [[a,101],[b,1]]){
-   user.project={id:randomUUID(),owner_id:user.id,name:'Export project '+user.id};
-   ok(await admin.from('projects').insert(user.project));
-   user.tasks=Array.from({length:count},(_,i)=>({id:randomUUID(),owner_id:user.id,project_id:user.project.id,title:'Export task '+user.id+' '+i,status:'todo',priority:'medium',due_date:'2026-12-23'}));
-   ok(await admin.from('tasks').insert(user.tasks));
+   user.project={id:randomUUID(),name:'Export project '+user.id};
+   user.tasks=Array.from({length:count},(_,i)=>({id:randomUUID(),project_id:user.project.id,title:'Export task '+user.id+' '+i,status:'todo',priority:'medium',due_date:'2026-12-23'}));
+   await withLocalFixtureOwner({url,publicKey,user,password},client=>seedOwnedWorkspace(client,user.id,user.project,user.tasks));
   }
   phase='browser startup';
   server=await serve({port:0,key:publicKey});const origin='http://127.0.0.1:'+server.address().port;
@@ -53,7 +53,10 @@ async function main(){
   for(const user of users){
    const rows=ok(await admin.from('tasks').select('id').eq('owner_id',user.id));assert.deepEqual(rows.map(x=>x.id).sort(),user.tasks.map(x=>x.id).sort());
    assert.deepEqual(ok(await admin.from('projects').select('id').eq('owner_id',user.id)),[{id:user.project.id}]);
-   ok(await admin.from('tasks').delete().eq('owner_id',user.id));ok(await admin.from('projects').delete().eq('owner_id',user.id));ok(await admin.auth.admin.deleteUser(user.id));
+   await withLocalFixtureOwner({url,publicKey,user,password},client=>removeOwnedWorkspace(client,user.id,user.project,user.tasks));
+   assert.deepEqual(ok(await admin.from('tasks').select('id').eq('owner_id',user.id)),[]);
+   assert.deepEqual(ok(await admin.from('projects').select('id').eq('owner_id',user.id)),[]);
+   ok(await admin.auth.admin.deleteUser(user.id,false));
   }
   assert.deepEqual(foreign,[]);pass('export does not change records; exact synthetic accounts cleaned up; local network only');passed=true;
  }finally{await browser?.close();if(server)await new Promise(r=>server.close(r));if(!passed&&users.length)console.error('Only disposable synthetic records may remain; never reset hosted data.');}

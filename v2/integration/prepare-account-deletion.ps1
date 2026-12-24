@@ -16,22 +16,24 @@ try {
   $lines = & supabase status -o env
   if ($LASTEXITCODE -ne 0 -or -not ($lines -match '^\s*API_URL\s*=\s*"?http://127\.0\.0\.1:16421"?\s*$')) { throw 'Unexpected local API URL.' }
   $lines = $null
-  $schema = '.\supabase\schema-checkpoints\account-deletion.sql'
-  $base = '20261223000100_create_workspace.sql'
-  $migrations = @(Get-ChildItem '.\supabase\migrations' -File -Filter '*.sql')
-  $unexpected = @($migrations | Where-Object { $_.Name -ne $base -and $_.Name -notmatch '^\d{14}_account_deletion\.sql$' })
-  if ($unexpected.Count -gt 0 -or -not (Test-Path (Join-Path '.\supabase\migrations' $base))) { throw 'Unexpected local migration inventory. Do not proceed.' }
-  $existing = @($migrations | Where-Object { $_.Name -match '^\d{14}_account_deletion\.sql$' })
-  if ($existing.Count -gt 1) { throw 'Multiple deletion migrations found.' }
-  if ($existing.Count -eq 0) {
-    & supabase migration new account_deletion
-    if ($LASTEXITCODE -ne 0) { throw 'CLI migration creation failed.' }
-    $existing = @(Get-ChildItem '.\supabase\migrations' -File -Filter '*_account_deletion.sql')
-    if ($existing.Count -ne 1 -or $existing[0].Name -notmatch '^\d{14}_account_deletion\.sql$' -or $existing[0].Length -ne 0) { throw 'Unexpected generated migration.' }
-    if ([string]::CompareOrdinal($existing[0].Name,$base) -le 0) { throw 'Migration timestamp must be newer than base.' }
-    Copy-Item $schema $existing[0].FullName
+  # Canonical versions already exist; do not generate duplicates, rewrite history,
+  # or use a copy with different SQL. Normalize Windows checkout line endings.
+  $expected = @{
+    "20261223000100_create_workspace.sql" = "abcf2ad5987e8e7c2ecbc162b2f24851fcb967d8ae4d6ba9b03741ac48e52ee2"
+    "20261223152534_account_deletion.sql" = "9bf274e627b849c6ea35ce1d91ae05630a90aa13dd3744a93e22277b3d186350"
+    "20261224104718_restrict_service_role.sql" = "833845d734a34dd8e81cdb27b1f28c2a747d6d06831993e41bf760578b02f376"
   }
-  if ((Get-FileHash $schema).Hash -cne (Get-FileHash $existing[0].FullName).Hash) { throw 'Existing deletion migration differs; inspect before proceeding.' }
+  $migrations = @(Get-ChildItem '.\supabase\migrations' -File -Filter '*.sql')
+  if ($migrations.Count -ne $expected.Count) { throw 'Unexpected canonical migration inventory.' }
+  foreach ($file in $migrations) {
+    if (-not $expected.ContainsKey($file.Name)) { throw 'Unexpected migration filename.' }
+    $sql = (Get-Content $file.FullName -Raw).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+      $hash = [BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sql))).Replace("-", "").ToLowerInvariant()
+    } finally { $sha.Dispose() }
+    if ($hash -cne $expected[$file.Name]) { throw 'Canonical migration mismatch. Stop for review.' }
+  }
   # CLI 3.8.0 uses a local default; confirm the exact target before any write.
   $version = & supabase --version
   if ($LASTEXITCODE -ne 0 -or -not ($version -match '^3\.8\.0$')) { throw 'Expected pinned CLI 3.8.0.' }
@@ -40,7 +42,12 @@ try {
   if ($LASTEXITCODE -ne 0 -or -not ($inventory -match '^Target: local stack \(127\.0\.0\.1:16422\)\s*$')) { throw 'Local migration target not confirmed; stop for review.' }
   & supabase migration up
   if ($LASTEXITCODE -ne 0) { throw 'Local migration failed. Do not reset or alter hosted data.' }
-  & supabase migration list
-  if ($LASTEXITCODE -ne 0) { throw 'Local migration history could not be verified.' }
-  Write-Host 'LOCAL ACCOUNT DELETION SCHEMA CHECKPOINT READY. No hosted changes.'
+  $applied = & supabase migration list
+  if ($LASTEXITCODE -ne 0 -or -not ($applied -match '^Target: local stack \(127\.0\.0\.1:16422\)\s*$')) { throw 'Local migration history could not be verified.' }
+  foreach ($name in $expected.Keys) {
+    $versionId = $name.Substring(0,14)
+    if (-not ($applied -match ('^\s*`?' + $versionId + '`?\s*\|\s*`?' + $versionId + '`?\s*\|'))) { throw 'Canonical local migration not confirmed.' }
+  }
+  $applied | Write-Output
+  Write-Host 'LOCAL CANONICAL V2 SCHEMA READY. No hosted changes.'
 } finally { Pop-Location }
