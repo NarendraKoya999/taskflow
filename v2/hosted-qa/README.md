@@ -1,0 +1,9 @@
+# Hosted fictional QA draft only
+
+This build targets the exact nonproduction alias on the existing V2 Netlify site; it must not replace the published site. The trusted operator independently verifies team capacity, existing deploy ID, alias availability, new V2 project status/migrations and corresponding publishable key. The private pin file is not tracked or shipped; the public key and API origin are embedded only in the private workspace bundle. The public demo remains disconnected. No admin credentials, runtime config, functions, redirects, signup, recovery or deletion endpoints are included.
+
+Build from a reviewed checkout with a private JSON pin (siteOrigin, apiOrigin, publicKey) only after independent project ownership and key binding checks, using TASKFLOW_QA_BUILD_CONFIRM=VERIFIED_V2_DRAFT_ONLY and node v2/hosted-qa/build.mjs path-to-pin.json. This creates a unique directory containing site/ and MANIFEST.json, not a deployment. The manifest covers all site files. Source pin shape is not a substitute for verified project binding.
+
+Verify every manifest digest, deploy only the site/ directory with the existing site ID, a distinct QA alias and no-build. Never use production, prod-if-unlocked, remote, trigger, anonymous or new-site flags. Check the returned URL and published deploy ID immediately. If plan/alias/authorization is uncertain, stop. The draft URL is public to people with its address; noindex is not an access control. Only deliberately provisioned fictional QA accounts may authenticate. Hosted browser testing, actual email and production privacy remain separate gates.
+
+Tests: node --test v2/tests/hosted-qa-build.node.mjs (offline synthetic configuration and simulated DOM); use the verified real draft for separate browser smoke and fictional account acceptance.
