@@ -184,3 +184,8 @@ Thumbs.db
 
 # Encrypted lead archives
 *.tfenc
+
+# Isolated V2 Supabase runtime state; never commit local or linked metadata
+/v2/supabase/.temp/
+/v2/supabase/.branches/
+/v2/supabase/seed.sql

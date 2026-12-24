@@ -1,0 +1,27 @@
+# Isolated local test stack; not linked to any hosted project.
+project_id = "taskflow-v2-disposable"
+[api]
+enabled = true
+port = 16421
+[db]
+port = 16422
+shadow_port = 16420
+major_version = 17
+[studio]
+enabled = true
+port = 16423
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3001"
+additional_redirect_urls = ["http://127.0.0.1:3001/auth/callback"]
+enable_signup = false
+[auth.email]
+enabled = true
+enable_confirmations = true
+[local_smtp]
+enabled = true
+port = 16424
+[realtime]
+enabled = false
+[storage]
+enabled = false

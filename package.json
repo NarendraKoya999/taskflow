@@ -16,7 +16,12 @@
     "test:export": "node scripts/test-export.mjs",
     "test:staging-worker": "node submission/build.mjs --staging && node submission/stage-page.mjs https://taskflow-submit-staging.fixture.workers.dev && node submission/stage-test.mjs --staging",
     "test:worker": "node submission/build.mjs && node submission/test.mjs && node scripts/package-site.mjs --worker-fixture && node submission/browser.mjs && node submission/browser.mjs --retry && node submission/browser.mjs --fresh",
-    "test:forms": "node scripts/package-site.mjs --fixture && node scripts/test-forms.mjs"
+    "test:forms": "node scripts/package-site.mjs --fixture && node scripts/test-forms.mjs",
+    "test:v2": "node --test v2/tests/*.node.mjs",
+    "test:v2:browser": "node --test v2/tests/ui.browser.mjs v2/tests/staging.browser.mjs v2/tests/staging-email.browser.mjs",
+    "build:v2:demo": "node v2/demo/build.mjs",
+    "dev:v2:local": "node v2/ui/serve.mjs",
+    "build:v2:fixture": "node v2/staging/build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.14",

@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {exportWorkspace} from '../workspace/export.mjs';
+const a=randomUUID(),b=randomUUID();
+const project=(owner=a)=>({id:randomUUID(),owner_id:owner,name:'Synthetic',created_at:'2026-12-23T00:00:00Z',updated_at:'2026-12-23T00:00:00Z',secret:'never exported'});
+const task=(p)=>({...project(),project_id:p.id,title:'Synthetic task',status:'todo',priority:'medium',due_date:null,access_token:'never exported'});
+const service=(p,t=[])=>({listProjects:async n=>p.slice(n*100,n*100+100),listTasks:async n=>t.slice(n*100,n*100+100)});
+test('export all pages, allowlist fields, omit owner IDs and credentials',async()=>{const p=Array.from({length:103},()=>project()),t=p.map(task);const d=await exportWorkspace(service(p,t),a);assert.equal(d.projects.length,103);assert.equal(d.tasks.length,103);assert.equal(d.version,1);assert.deepEqual(d.projects.map(x=>x.id),p.map(x=>x.id));assert.equal(d.tasks[0].project_id,p[0].id);assert.ok(!JSON.stringify(d).includes('never exported'));assert.ok(!JSON.stringify(d).includes('owner_id'));});
+test('foreign owner and duplicate record fail closed',async()=>{const p=project();await assert.rejects(exportWorkspace(service([project(b)]),a));await assert.rejects(exportWorkspace(service([p,p]),a));});
+test('failed later page never produces partial export',async()=>{const p=Array.from({length:100},()=>project());await assert.rejects(exportWorkspace({listProjects:async n=>{if(n)throw Error('Workspace session changed');return p;},listTasks:async()=>[]},a),/session changed/);});
+test('empty account export is valid',async()=>{const d=await exportWorkspace(service([]),a);assert.deepEqual(d.projects,[]);assert.deepEqual(d.tasks,[]);});

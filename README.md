@@ -1,4 +1,22 @@
-# TaskFlow
+# TaskFlow — unified migration candidate
+
+This branch brings the independently validated V2 workspace and fictional public demo into the existing TaskFlow repository without changing the deployed V1 release. It is an import and consolidation checkpoint, **not** a hosted full-stack release. See [Migration plan](docs/V2-MIGRATION.md) and [V2 engineering history](v2/README.md).
+
+## V2 development commands
+
+Use Node.js 24 and `npm ci` once at the repository root. The V1 and V2 implementations share the pinned dependencies.
+
+| Command | Scope |
+| --- | --- |
+| `npm run test:v2` | Local Node regression, synthetic database/SDK fixtures |
+| `npm run test:v2:browser` | Local/ intercepted browser fixtures; install Chromium first |
+| `npm run build:v2:demo` | Fictional, temporary-data public demo; local output `build/v2-public-demo` |
+| `npm run dev:v2:local` | Loopback-only workspace with separately configured disposable Supabase |
+| `npm run build:v2:fixture` | **Non-deployable** staging fixture pinned to reserved `.invalid` origins |
+
+No command above provisions or deploys a hosted resource. Never point the local runner at a hosted database. The demo has no real authentication or persistent user records. Hosted migration, release and data retirement require separate review.
+
+## Existing V1 preview (unchanged during migration)
 
 TaskFlow is a Next.js portfolio preview. Start at **Try the demo** to add, move, delete or reset tasks. Reloading restores the sample board. The pricing toggle is illustrative. Waitlist and contact forms are disabled in production.
 
