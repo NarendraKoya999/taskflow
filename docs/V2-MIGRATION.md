@@ -53,3 +53,21 @@ Run `npm ci` then `npm run dev:v2:unified` from the migration branch root. Open 
 The unified server is bound to loopback, checks the exact Host, serves distinct public and private assets, and gives the public routes a `connect-src 'none'` policy; all responses are no-store/noindex. Public compilation shares the same demo builder and rejects private dependencies. The public demo has no persistence, and the local private adapter guards the exact loopback API origin. These are local safety controls, not evidence of hosted isolation; paths alone are not an authorization boundary. Account deletion is not activated by the new default server.
 
 Run `npm run test:v2` for the Node HTTP/DOM and existing workspace regression gates. The legacy V1 Next.js source, package commands and deployment configuration remain untouched. The old board implementation is not included by this unified process, but is retained on disk until V1 lead dependencies and compatibility are reviewed. Replacing V1 or publishing any local/fixture artifact is not authorized. Hosted adapter, backend selection, real Auth and privacy controls, browser re-verification and cutover remain separate milestones.
+
+
+## Public portfolio production checkpoint (24 December 2026)
+
+The earlier checkpoints above are historical descriptions of their approval scope. The owner later approved a **separate V2 static portfolio release only**, not public access to the private backend.
+
+- Canonical website: https://taskflow-v2-by-narendra.netlify.app/
+- Production deploy: `6b2d3fb09b569d7046728a96` (ready and current); draft: `6b2d3cd816db7e74afb1cb0c`; reviewed Git source: `b6bf0a7ccae3b542c4343bd0e665754c97622b46`.
+- Archive SHA-256: `f3ed8c093d327237a9704f89dc362ec357ae581f5898e3431d63b230bbc56cff`; all 11 static site files matched the manifest.
+- Owner Windows HTTPS pre/post tests passed on landing, demo, engineering and privacy with selected security and noindex headers and robots policy. Independent browser checks passed on production, including status, filter and exit/reset and unavailable signin. Netlify reports no functions or edge functions, and no database migrations associated with the deploy.
+- Existing V1 and staging published deployment IDs, the hosted QA alias and draft alias were unchanged at verification.
+- Free Legacy capacity and explicit approval were checked before the production upload. Search index restrictions were intentionally retained pending legacy consolidation; direct portfolio links work.
+
+### Repository consolidation preflight
+
+At the start of documentation review, `migration/taskflow-unified-v2` is 6 commits ahead and 0 behind `main` at `c8181d7d4f6097fee1d76500397c53d59fb43da3`. The Netlify V1, V2 and staging developer settings show no linked Git repository. GitHub's `ci.yml` runs checks on pull requests and main pushes, and `monitor.yml` runs a scheduled/manual public check; the inspected workflows do not publish a deploy. Cloudflare account-side Git build linkage and other external hooks have not been independently verified. Do not advance the default branch or alter integrations before reviewing those potential side effects and obtaining explicit approval. No provider, database or user changes are part of this documentation review.
+
+Keep original Git history, source and operational evidence. Once main consolidation is separately approved, review the README and ensure that the public engineering page's source link points to the maintained branch before any future approved static redeploy. Legacy resource retirement remains a separate decision.
